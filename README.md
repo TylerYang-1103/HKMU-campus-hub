@@ -19,6 +19,35 @@
 | <img src="./icons/logo-ole.png" alt="MyHKMU" height="28" /> | **MyHKMU** | 学生门户 · 课表、选课与校园服务 | [打开 MyHKMU ↗](https://www.hkmu.edu.hk/myhkmu) |
 | <img src="./icons/logo-outlook.png" alt="Outlook" height="32" /> | **Outlook 邮箱** | 学校邮件与日程通知 | [打开 Outlook ↗](https://outlook.office.com/mail/) |
 
+## 界面预览
+
+> 以下截图均使用模拟课程数据生成，不包含任何真实个人或账号信息。
+
+### 1. 夜间主题主面板与 DDL 脉冲概览
+首页实时展示**下一节课程倒计时**、**OLE 登录会话状态**、**DDL 脉冲统计卡片**（待完成 / 3 天内 / 已逾期 / 已完成）以及最近截止任务，配合顶部三态主题切换与快捷入口卡片。
+
+![夜间主题主面板与 DDL 脉冲概览](./docs/screenshots/01-dashboard-dark.png)
+
+### 2. 浅色磨砂玻璃主题
+一键切换浅色 / 夜间 / 跟随系统三态磨砂玻璃外观，所有统计卡片、状态条与快捷入口均保持清晰对比度。
+
+![浅色磨砂玻璃主题](./docs/screenshots/02-dashboard-light.png)
+
+### 3. 课程公告聚合与考试/调课高亮
+自动汇总各门课程的 HKMU OLE 公告，标亮「考试 / Test」与「变动 / 回放」等重要标签，支持按课程、类型筛选、全文展开与未读状态追踪。
+
+![课程公告聚合与考试/调课高亮](./docs/screenshots/03-course-news-dark.png)
+
+### 4. 只读考勤进度与目标出勤率规划
+只读聚合 OLE 与 `iattend.hkmu.edu.hk` 出勤记录，结合课表进度计算当前出勤率、目标出勤率所需节次与剩余可缺席余量，并支持学期归档库分类管理。
+
+![只读考勤进度与目标出勤率规划](./docs/screenshots/04-attendance-progress-dark.png)
+
+### 5. 每周课表网格视图
+支持网格与列表双视图及「含周末」开关，按课程自动分配配色并标注教室、时间段与直达链接，可从 MyHKMU 一键导入或手动维护。
+
+![每周课表网格视图](./docs/screenshots/05-weekly-timetable-dark.png)
+
 ## 安装方式
 
 - **方式一：Microsoft Edge 外接程序商店**（上架后直接点击「获取」安装）
@@ -85,6 +114,7 @@ npm run package
 - `background.js`：后台服务、静默会话检测、作业/公告同步、课表读取与系统通知调度。
 - `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`：磨砂玻璃控制面板。
 - `icons/`：扩展图标与快速启动图标。
+- `docs/screenshots/`：README 展示截图（模拟数据，不打入商店安装包）。
 - `scripts/package.mjs`：生成仅包含运行时文件的 Edge 商店 `.zip` 上传包。
 - `PRIVACY.md`：中英文隐私政策。
 - `README.md` / `README.en.md`：中英文项目说明文档。

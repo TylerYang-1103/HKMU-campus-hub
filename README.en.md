@@ -19,6 +19,35 @@ The dashboard includes a dedicated **Quick Launch** card for one-click access to
 | <img src="./icons/logo-ole.png" alt="MyHKMU" height="28" /> | **MyHKMU** | Student portal · timetable, enrollment, and campus services | [Open MyHKMU ↗](https://www.hkmu.edu.hk/myhkmu) |
 | <img src="./icons/logo-outlook.png" alt="Outlook" height="32" /> | **Outlook Mail** | University email and calendar notifications | [Open Outlook ↗](https://outlook.office.com/mail/) |
 
+## Screenshots
+
+> All screenshots below use synthetic demo data and contain no real personal or account information.
+
+### 1. Dark Theme Dashboard & DDL Pulse
+The home screen highlights your **next class countdown**, **OLE session status**, **DDL Pulse summary** (Pending / Within 3 Days / Overdue / Completed), and the nearest upcoming deadline alongside the Quick Launch bar.
+
+![Dark Theme Dashboard and DDL Pulse](./docs/screenshots/01-dashboard-dark.png)
+
+### 2. Light Frosted-Glass Theme
+Switch seamlessly between Light, Dark, and System frosted-glass themes while keeping cards, status strips, and Quick Launch tiles crisp and legible.
+
+![Light Frosted-Glass Theme](./docs/screenshots/02-dashboard-light.png)
+
+### 3. Course News Aggregation & Highlights
+Consolidates announcements across all HKMU OLE courses, highlights **Exam / Test** and **Schedule Change** notices automatically, and supports course/type filters, full-text expansion, and unread tracking.
+
+![Course News Aggregation and Highlights](./docs/screenshots/03-course-news-dark.png)
+
+### 4. Read-Only Attendance Progress & Target Planning
+Combines read-only attendance records from OLE and `iattend.hkmu.edu.hk` against your timetable to show current attendance rates, target thresholds, remaining absence allowance, and semester archive folders.
+
+![Read-Only Attendance Progress and Target Planning](./docs/screenshots/04-attendance-progress-dark.png)
+
+### 5. Weekly Timetable Grid View
+Toggle between Grid and List views (with an optional weekend toggle). Courses are automatically color-coded with room details, time ranges, and direct links, ready for one-click MyHKMU import or manual editing.
+
+![Weekly Timetable Grid View](./docs/screenshots/05-weekly-timetable-dark.png)
+
 ## Installation
 
 - **Option 1: Microsoft Edge Add-ons Store** (click **Get** once published)
@@ -85,6 +114,7 @@ npm run package
 - `background.js`: Service worker handling silent session checks, assignment/news sync, schedule reading, and notification scheduling.
 - `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`: Frosted-glass dashboard UI.
 - `icons/`: Extension icons and Quick Launch platform logos.
+- `docs/screenshots/`: Demo screenshots used in READMEs (excluded from the store package).
 - `scripts/package.mjs`: Packages runtime-only files into a store-ready `.zip` archive.
 - `PRIVACY.md`: Bilingual privacy policy (English & Simplified Chinese).
 - `README.md` / `README.en.md`: Chinese & English documentation.
