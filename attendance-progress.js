@@ -1,6 +1,7 @@
 import { addDays, httpUrl, isDate, zonedEpoch, zonedParts } from "./time.js";
 import { normalizeCourseColorKey } from "./assignments.js";
 import { extractCourseCodeKey } from "./ps-schedule.js";
+import { t } from "./i18n.js";
 
 export const CHECK_NORMAL_COURSES = new Set([
   "busb200f",
@@ -40,19 +41,19 @@ export function normalizeAttendanceTargets(raw) {
   return result;
 }
 
-export function validateAttendanceTargetInput(input) {
+export function validateAttendanceTargetInput(input, lang = "zh-CN") {
   if (!input || typeof input !== "object") {
-    throw new Error("出勤目标设置无效。");
+    throw new Error(t("err.invalidTargetInput", {}, lang));
   }
   const targetPercent = Number(input.targetPercent);
   if (!Number.isInteger(targetPercent) || targetPercent < 1 || targetPercent > 100) {
-    throw new Error("目标出勤率须为 1–100 之间的整数。");
+    throw new Error(t("err.invalidTargetPct", {}, lang));
   }
   let totalOverride = null;
   if (input.totalOverride !== null && input.totalOverride !== undefined && String(input.totalOverride).trim() !== "") {
     const parsedTotal = Number(input.totalOverride);
     if (!Number.isInteger(parsedTotal) || parsedTotal < 1 || parsedTotal > 200) {
-      throw new Error("学期总节数须为 1–200 之间的整数，或留空自动识别。");
+      throw new Error(t("err.invalidTotalOverride", {}, lang));
     }
     totalOverride = parsedTotal;
   }
@@ -567,7 +568,8 @@ export function buildAttendanceProgressView({
   attendanceTargets = {},
   scheduleCourses = [],
   now = Date.now(),
-  timeZone = "Asia/Hong_Kong"
+  timeZone = "Asia/Hong_Kong",
+  lang = "zh-CN"
 } = {}) {
   const archive = normalizeAttendanceArchive(attendanceArchive);
   const targets = normalizeAttendanceTargets(attendanceTargets);
@@ -634,7 +636,7 @@ export function buildAttendanceProgressView({
       key,
       courseCode,
       courseDisplay,
-      courseName: "课表已导入（待 OLE 同步）",
+      courseName: t("att.scheduleOnlySubtitle", {}, lang),
       termCode: "",
       progressUrl: "",
       courseUrl: "",

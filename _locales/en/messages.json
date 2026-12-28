@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Campus Hub"
+  },
+  "extDescription": {
+    "message": "Local HKMU study dashboard: sync OLE assignments, news and attendance progress, manage weekly schedules and attendance goals."
+  },
+  "actionTitle": {
+    "message": "Open Campus Hub"
+  }
+}

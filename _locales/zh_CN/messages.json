@@ -1,0 +1,11 @@
+{
+  "extName": {
+    "message": "Campus Hub · 校园面板"
+  },
+  "extDescription": {
+    "message": "本地校园学习控制面板：同步 HKMU OLE 作业、公告与考勤进度，管理每周课表与出勤目标规划。"
+  },
+  "actionTitle": {
+    "message": "打开校园面板"
+  }
+}

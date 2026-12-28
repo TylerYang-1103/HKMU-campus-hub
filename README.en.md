@@ -51,10 +51,14 @@ Toggle between Grid and List views (with an optional weekend toggle). Courses ar
 ## Installation
 
 - **Option 1: Microsoft Edge Add-ons Store** (click **Get** once published)
-- **Option 2: Load Unpacked from Source**
-  1. Open `edge://extensions` in Microsoft Edge.
-  2. Enable **Developer mode** → click **Load unpacked**, and select this project folder.
-  3. Click the extensions icon (puzzle piece) next to the address bar and pin **Campus Hub** to the toolbar for one-click access.
+- **Option 2: Download ZIP from GitHub Releases (Recommended)**
+  1. Go to the [latest release](https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest) and download **`campus-hub-v1.0.1.zip`**.
+  2. Right-click the `.zip` archive → **Extract All...** to a **permanent folder** (do not delete this folder after loading).
+  3. Open `edge://extensions` in Microsoft Edge, enable **Developer mode** → click **Load unpacked**, and select the extracted folder (containing `manifest.json`).
+  4. Click the extensions icon (puzzle piece) next to the address bar and pin **Campus Hub** to the toolbar for one-click access.
+- **Option 3: Load Unpacked from Source**
+  1. Clone this repository and open `edge://extensions` in Microsoft Edge.
+  2. Enable **Developer mode** → click **Load unpacked**, and select the repository folder.
 
 ## Key Features
 
@@ -78,6 +82,7 @@ Toggle between Grid and List views (with an optional weekend toggle). Courses ar
 - **Quick Launch & Themes**
   - Dedicated **Quick Launch** card with direct links to **HKMU OLE**, **MyHKMU**, and **Outlook Mail**.
   - Switch between **Dark / Light / System** frosted-glass themes from the top bar.
+  - **Trilingual UI (`简体中文` / `繁體中文` / `English`)** with localized extension manifest metadata and desktop notifications.
   - Copy the extension dashboard URL from the Settings drawer for easy bookmarking alongside pinning the toolbar icon.
 
 ## Permissions
@@ -111,6 +116,7 @@ npm run package
 - `ps-schedule.js` / `ps-schedule-reader.js`: MyHKMU PeopleSoft timetable parser and page reader.
 - `assignments.js`: OLE assignment & Course News parsing, merging, manual deadline validation, countdowns, and notification deduplication.
 - `attendance-progress.js`: Read-only attendance progress parsing, merging, target planning, and course archive utilities.
+- `i18n.js` / `_locales/`: Trilingual UI dictionary (Simplified Chinese, Traditional Chinese, English) and localized manifest strings.
 - `background.js`: Service worker handling silent session checks, assignment/news sync, schedule reading, and notification scheduling.
 - `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`: Frosted-glass dashboard UI.
 - `icons/`: Extension icons and Quick Launch platform logos.

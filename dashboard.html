@@ -16,7 +16,7 @@
         <a href="#overview" class="brand">
           <img class="brand-logo" src="icons/icon-128.png" alt="Campus Hub" width="38" height="38">
           <span class="brand-text">
-            <strong>校园面板</strong>
+            <strong data-i18n="brand.name">校园面板</strong>
             <small>CAMPUS HUB</small>
           </span>
         </a>
@@ -30,129 +30,134 @@
         </div>
       </div>
 
-      <div class="topbar-actions" role="toolbar" aria-label="快捷工具">
+      <div class="topbar-actions" role="toolbar" aria-label="快捷工具" data-i18n-aria-label="topbar.toolbarAria">
         <button id="open-settings-btn" type="button" class="pill-btn">
           <span class="pill-ico">⚙</span>
-          <span>设置</span>
+          <span data-i18n="topbar.settings">设置</span>
         </button>
-        <button id="theme-cycle-btn" type="button" class="pill-btn" title="切换外观模式（夜间 / 浅色 / 跟随系统）">
-          <span id="theme-cycle-label">☾ 夜间</span>
+        <div id="lang-switcher" class="lang-switch" role="group" aria-label="切换语言" data-i18n-aria-label="topbar.langAria">
+          <button id="lang-btn-zh-CN" type="button" class="lang-btn active" data-lang="zh-CN" aria-pressed="true">简</button>
+          <button id="lang-btn-zh-HK" type="button" class="lang-btn" data-lang="zh-HK" aria-pressed="false">繁</button>
+          <button id="lang-btn-en" type="button" class="lang-btn" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+        <button id="theme-cycle-btn" type="button" class="pill-btn" title="切换外观模式（夜间 / 浅色 / 跟随系统）" data-i18n-title="topbar.themeTitle">
+          <span id="theme-cycle-label" data-i18n="theme.dark">☾ 夜间</span>
         </button>
       </div>
     </header>
 
-    <div id="environment-error" class="glass notice error" hidden>
+    <div id="environment-error" class="glass notice error" data-i18n="env.error" hidden>
       请在 Edge 扩展管理页加载此文件夹，再点击扩展图标打开控制面板。不要直接双击 HTML 文件。
     </div>
 
     <main id="overview" class="deck">
-      <section class="hero-grid" aria-label="核心概览">
+      <section class="hero-grid" aria-label="核心概览" data-i18n-aria-label="hero.overviewAria">
         <article id="hero-card" class="glass-hero hero-card">
           <div class="hero-top">
             <div>
-              <span class="eyebrow">NEXT CLASS / 下一节课程</span>
-              <h1 id="next-name">还没有待上的课程</h1>
-              <p id="next-detail" class="hero-detail">在下方「每周课表」添加你的课程时间和教室。</p>
+              <span class="eyebrow" data-i18n="hero.eyebrow">NEXT CLASS / 下一节课程</span>
+              <h1 id="next-name" data-i18n="hero.noUpcomingTitle">还没有待上的课程</h1>
+              <p id="next-detail" class="hero-detail" data-i18n="hero.emptyDetail">在下方「每周课表」添加你的课程时间和教室。</p>
             </div>
-            <label class="auto-pill" title="开启或关闭课前系统通知提醒">
-              <span id="class-reminder-label">提醒已关</span>
+            <label class="auto-pill" title="开启或关闭课前系统通知提醒" data-i18n-title="hero.reminderTitle">
+              <span id="class-reminder-label" data-i18n="hero.reminderOff">提醒已关</span>
               <span class="toggle">
-                <input id="class-reminder-toggle" type="checkbox" aria-label="开启课前提醒">
+                <input id="class-reminder-toggle" type="checkbox" aria-label="开启课前提醒" data-i18n-aria-label="hero.reminderAria">
                 <span></span>
               </span>
             </label>
           </div>
 
           <div class="hero-mid">
-            <span id="next-countdown" class="countdown-pill">等待设置</span>
-            <a id="next-open-link" class="btn-glass small" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" hidden>进入课程 ↗</a>
-            <span class="hero-hint" id="class-reminder-hint">可在设置中调整提前提醒分钟数</span>
+            <span id="next-countdown" class="countdown-pill" data-i18n="hero.waiting">等待设置</span>
+            <a id="next-open-link" class="btn-glass small" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" data-i18n="hero.enterCourse" hidden>进入课程 ↗</a>
+            <span class="hero-hint" id="class-reminder-hint" data-i18n="hero.reminderHintOff">可在设置中调整提前提醒分钟数</span>
           </div>
 
           <div id="ole-status-panel" class="ole-glass-strip" data-status="unknown" role="status" aria-live="polite">
             <div class="ole-strip-info">
               <div class="ole-strip-title-row">
                 <span class="ole-dot" aria-hidden="true"></span>
-                <strong id="ole-status-title">尚未检查 OLE 会话</strong>
+                <strong id="ole-status-title" data-i18n="ole.unknownTitle">尚未检查 OLE 会话</strong>
                 <span id="ole-status-time" class="meta-text"></span>
               </div>
-              <span id="ole-status-detail" class="ole-strip-detail">使用静默连接检测 iole.hkmu.edu.hk 登录状态。</span>
+              <span id="ole-status-detail" class="ole-strip-detail" data-i18n="ole.unknownDetail">使用静默连接检测 iole.hkmu.edu.hk 登录状态。</span>
             </div>
             <div class="ole-strip-actions">
-              <a id="ole-login-link" class="btn-glass small" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer">登录OLE</a>
-              <button id="ole-recheck" type="button" class="btn-glass small">重新检查</button>
+              <a id="ole-login-link" class="btn-glass small" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" data-i18n="ole.loginBtn">登录OLE</a>
+              <button id="ole-recheck" type="button" class="btn-glass small" data-i18n="ole.recheckBtn">重新检查</button>
             </div>
           </div>
         </article>
 
         <article id="ddl-pulse-card" class="glass bento-card pulse-card">
           <div class="card-head-row">
-            <span class="eyebrow">DDL PULSE / 作业脉搏</span>
+            <span class="eyebrow" data-i18n="pulse.eyebrow">DDL PULSE / 作业脉搏</span>
             <div class="pulse-actions">
-              <button id="ass-test-notify-btn" type="button" class="text-btn">测试通知</button>
-              <button id="ass-settings-btn" type="button" class="text-btn">同步与提醒</button>
+              <button id="ass-test-notify-btn" type="button" class="text-btn" data-i18n="pulse.testNotify">测试通知</button>
+              <button id="ass-settings-btn" type="button" class="text-btn" data-i18n="pulse.syncAndRemind">同步与提醒</button>
             </div>
           </div>
           <div class="kpi-row">
             <div class="kpi-tile">
               <strong id="kpi-pending">0</strong>
-              <span>待完成</span>
+              <span data-i18n="pulse.pending">待完成</span>
             </div>
             <div class="kpi-tile urgent">
               <strong id="kpi-urgent">0</strong>
-              <span>3 天内</span>
+              <span data-i18n="pulse.urgent">3 天内</span>
             </div>
             <div class="kpi-tile overdue">
               <strong id="kpi-overdue">0</strong>
-              <span>已逾期</span>
+              <span data-i18n="pulse.overdue">已逾期</span>
             </div>
             <div class="kpi-tile done">
               <strong id="kpi-done">0</strong>
-              <span>已完成</span>
+              <span data-i18n="pulse.done">已完成</span>
             </div>
           </div>
           <div id="urgent-spotlight" class="spotlight-bar">
-            <span class="eyebrow">UPCOMING DEADLINE / 最近截止</span>
-            <p id="spotlight-text" class="spotlight-text">暂无迫近截止项</p>
+            <span class="eyebrow" data-i18n="pulse.spotlightEyebrow">UPCOMING DEADLINE / 最近截止</span>
+            <p id="spotlight-text" class="spotlight-text" data-i18n="pulse.spotlightEmpty">暂无迫近截止项</p>
           </div>
         </article>
       </section>
 
-      <section id="quick-launch-panel" class="glass quick-launch-panel" aria-label="快捷入口">
+      <section id="quick-launch-panel" class="glass quick-launch-panel" aria-label="快捷入口" data-i18n-aria-label="launch.aria">
         <div class="quick-launch-head">
-          <span class="eyebrow">QUICK LAUNCH / 快捷入口</span>
-          <span class="meta-text">一键直达常用校园平台</span>
+          <span class="eyebrow" data-i18n="launch.eyebrow">QUICK LAUNCH / 快捷入口</span>
+          <span class="meta-text" data-i18n="launch.sub">一键直达常用校园平台</span>
         </div>
         <div class="quick-launch-grid">
-          <a id="open-ole-link" class="launch-tile" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" title="在新标签页打开 HKMU OLE">
+          <a id="open-ole-link" class="launch-tile" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" title="在新标签页打开 HKMU OLE" data-i18n-title="launch.oleTitle">
             <span class="launch-logo-pad">
               <img class="launch-logo" src="icons/logo-ole.png" alt="HKMU OLE">
             </span>
             <span class="launch-copy">
               <strong>HKMU OLE</strong>
-              <small>在线学习平台 · 课程、作业与公告</small>
+              <small data-i18n="launch.oleDesc">在线学习平台 · 课程、作业与公告</small>
             </span>
             <span class="launch-arrow" aria-hidden="true">↗</span>
           </a>
 
-          <a id="open-myhkmu-link" class="launch-tile" href="https://www.hkmu.edu.hk/myhkmu" target="_blank" rel="noreferrer" title="在新标签页打开 MyHKMU 门户">
+          <a id="open-myhkmu-link" class="launch-tile" href="https://www.hkmu.edu.hk/myhkmu" target="_blank" rel="noreferrer" title="在新标签页打开 MyHKMU 门户" data-i18n-title="launch.myhkmuTitle">
             <span class="launch-logo-pad">
               <img class="launch-logo" src="icons/logo-ole.png" alt="MyHKMU">
             </span>
             <span class="launch-copy">
               <strong>MyHKMU</strong>
-              <small>学生门户 · 课表、选课与校园服务</small>
+              <small data-i18n="launch.myhkmuDesc">学生门户 · 课表、选课与校园服务</small>
             </span>
             <span class="launch-arrow" aria-hidden="true">↗</span>
           </a>
 
-          <a id="open-outlook-link" class="launch-tile" href="https://outlook.office.com/mail/" target="_blank" rel="noreferrer" title="在新标签页打开 Outlook 邮箱">
+          <a id="open-outlook-link" class="launch-tile" href="https://outlook.office.com/mail/" target="_blank" rel="noreferrer" title="在新标签页打开 Outlook 邮箱" data-i18n-title="launch.outlookTitle">
             <span class="launch-logo-pad">
               <img class="launch-logo" src="icons/logo-outlook.png" alt="Outlook">
             </span>
             <span class="launch-copy">
-              <strong>Outlook 邮箱</strong>
-              <small>学校邮件与日程通知 · outlook.office.com</small>
+              <strong>Outlook</strong>
+              <small data-i18n="launch.outlookDesc">学校邮件与日程通知 · outlook.office.com</small>
             </span>
             <span class="launch-arrow" aria-hidden="true">↗</span>
           </a>
@@ -163,45 +168,45 @@
         <article id="assignments-panel" class="glass workspace-panel">
           <div class="panel-head">
             <div class="panel-head-title">
-              <div class="panel-tabs" role="tablist" aria-label="作业、课程公告与考勤进度">
+              <div class="panel-tabs" role="tablist" aria-label="作业、课程公告与考勤进度" data-i18n-aria-label="workspace.tabsAria">
                 <button id="tab-btn-assignments" type="button" class="panel-tab active" role="tab" aria-selected="true" aria-controls="assignments-tab-pane">
-                  <span>作业与 DDL</span>
+                  <span data-i18n="workspace.tabAssignments">作业与 DDL</span>
                 </button>
                 <button id="tab-btn-news" type="button" class="panel-tab" role="tab" aria-selected="false" aria-controls="news-tab-pane">
-                  <span>课程公告</span>
+                  <span data-i18n="workspace.tabNews">课程公告</span>
                   <span id="news-unread-badge" class="tab-badge" hidden>0</span>
                 </button>
                 <button id="tab-btn-attendance" type="button" class="panel-tab" role="tab" aria-selected="false" aria-controls="attendance-tab-pane">
-                  <span>考勤进度</span>
+                  <span data-i18n="workspace.tabAttendance">考勤进度</span>
                   <span id="att-tab-badge" class="tab-badge" hidden>0</span>
                 </button>
               </div>
-              <p id="workspace-panel-sub" class="panel-sub">HKMU OLE 作业自动同步与自定义截止时间。</p>
+              <p id="workspace-panel-sub" class="panel-sub" data-i18n="workspace.subAssignments">HKMU OLE 作业自动同步与自定义截止时间。</p>
             </div>
             <div class="panel-head-actions">
-              <a id="ass-go-login" class="btn-glass small accent" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" hidden>去登录 OLE ↗</a>
-              <button id="news-mark-all-read-btn" type="button" class="btn-glass small" hidden>全部已读</button>
-              <button id="att-open-archive-btn" type="button" class="btn-glass small" hidden>归档库 <span id="att-archive-count" class="pill-count">0</span></button>
-              <button id="ass-add-btn" type="button" class="btn-glass small">＋ 手动 DDL</button>
-              <button id="ass-sync-btn" type="button" class="btn-glass primary small">↻ 同步 OLE</button>
+              <a id="ass-go-login" class="btn-glass small accent" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" data-i18n="workspace.goLoginOle" hidden>去登录 OLE ↗</a>
+              <button id="news-mark-all-read-btn" type="button" class="btn-glass small" data-i18n="workspace.markAllRead" hidden>全部已读</button>
+              <button id="att-open-archive-btn" type="button" class="btn-glass small" hidden><span data-i18n="workspace.archiveLib">归档库</span> <span id="att-archive-count" class="pill-count">0</span></button>
+              <button id="ass-add-btn" type="button" class="btn-glass small" data-i18n="workspace.addManualDdl">＋ 手动 DDL</button>
+              <button id="ass-sync-btn" type="button" class="btn-glass primary small" data-i18n="common.syncOle">↻ 同步 OLE</button>
             </div>
           </div>
 
           <div id="assignment-sync-panel" class="sync-strip" data-status="idle" role="status" aria-live="polite">
             <div class="sync-strip-main">
               <span class="sync-dot" aria-hidden="true"></span>
-              <strong id="ass-sync-title">尚未同步 OLE 作业</strong>
-              <span id="ass-sync-detail" class="meta-text">点击右上角按钮即可在后台静默读取。</span>
+              <strong id="ass-sync-title" data-i18n="sync.idleTitle">尚未同步 OLE 作业</strong>
+              <span id="ass-sync-detail" class="meta-text" data-i18n="sync.idleDetail">点击右上角按钮即可在后台静默读取。</span>
             </div>
             <span id="ass-sync-time" class="meta-text mono"></span>
           </div>
 
           <div id="assignments-tab-pane" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-assignments">
             <div class="toolbar">
-              <div id="ass-status-filters" class="filter-pills" aria-label="按状态筛选"></div>
+              <div id="ass-status-filters" class="filter-pills" aria-label="按状态筛选" data-i18n-aria-label="ass.statusFilterAria"></div>
               <div class="toolbar-inputs">
-                <select id="ass-course-filter" aria-label="按课程筛选"></select>
-                <input id="ass-search" type="search" placeholder="搜索标题、课程或备注" aria-label="搜索作业">
+                <select id="ass-course-filter" aria-label="按课程筛选" data-i18n-aria-label="ass.courseFilterAria"></select>
+                <input id="ass-search" type="search" placeholder="搜索标题、课程或备注" aria-label="搜索作业" data-i18n-placeholder="ass.searchPlaceholder" data-i18n-aria-label="ass.searchAria">
               </div>
             </div>
 
@@ -209,21 +214,21 @@
 
             <div id="assignments-empty" class="empty-glass" hidden>
               <div class="empty-ico">✎</div>
-              <h3 id="ass-empty-title">还没有作业数据</h3>
-              <p id="ass-empty-detail">点击「同步 OLE」自动拉取课程 DDL，或手动添加自定义截止日期。</p>
+              <h3 id="ass-empty-title" data-i18n="ass.emptyTitle">还没有作业数据</h3>
+              <p id="ass-empty-detail" data-i18n="ass.emptyDetail">点击「同步 OLE」自动拉取课程 DDL，或手动添加自定义截止日期。</p>
               <div class="empty-actions">
-                <button id="ass-empty-sync" type="button" class="btn-glass primary small">↻ 同步 OLE</button>
-                <button id="ass-empty-add" type="button" class="btn-glass small">＋ 手动添加</button>
+                <button id="ass-empty-sync" type="button" class="btn-glass primary small" data-i18n="common.syncOle">↻ 同步 OLE</button>
+                <button id="ass-empty-add" type="button" class="btn-glass small" data-i18n="ass.emptyAdd">＋ 手动添加</button>
               </div>
             </div>
           </div>
 
           <div id="news-tab-pane" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-news" hidden>
             <div class="toolbar">
-              <div id="news-type-filters" class="filter-pills" aria-label="按公告类型筛选"></div>
+              <div id="news-type-filters" class="filter-pills" aria-label="按公告类型筛选" data-i18n-aria-label="news.typeFilterAria"></div>
               <div class="toolbar-inputs">
-                <select id="news-course-filter" aria-label="按课程筛选公告"></select>
-                <input id="news-search" type="search" placeholder="搜索公告标题、正文或课程" aria-label="搜索课程公告">
+                <select id="news-course-filter" aria-label="按课程筛选公告" data-i18n-aria-label="news.courseFilterAria"></select>
+                <input id="news-search" type="search" placeholder="搜索公告标题、正文或课程" aria-label="搜索课程公告" data-i18n-placeholder="news.searchPlaceholder" data-i18n-aria-label="news.searchAria">
               </div>
             </div>
 
@@ -231,10 +236,10 @@
 
             <div id="news-empty" class="empty-glass" hidden>
               <div class="empty-ico">✦</div>
-              <h3 id="news-empty-title">还没有课程公告</h3>
-              <p id="news-empty-detail">点击「同步 OLE」自动拉取各门课程的 Course News。</p>
+              <h3 id="news-empty-title" data-i18n="news.emptyTitle">还没有课程公告</h3>
+              <p id="news-empty-detail" data-i18n="news.emptyDetail">点击「同步 OLE」自动拉取各门课程的 Course News。</p>
               <div class="empty-actions">
-                <button id="news-empty-sync" type="button" class="btn-glass primary small">↻ 同步 OLE</button>
+                <button id="news-empty-sync" type="button" class="btn-glass primary small" data-i18n="common.syncOle">↻ 同步 OLE</button>
               </div>
             </div>
           </div>
@@ -242,27 +247,27 @@
           <div id="attendance-tab-pane" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-attendance" hidden>
             <div class="att-kpi-row">
               <div class="att-kpi-card">
-                <span class="att-kpi-label">已出勤节数</span>
+                <span class="att-kpi-label" data-i18n="att.kpiAttended">已出勤节数</span>
                 <strong id="att-kpi-attended" class="att-kpi-val">0</strong>
               </div>
               <div class="att-kpi-card">
-                <span class="att-kpi-label">截至目前已上</span>
+                <span class="att-kpi-label" data-i18n="att.kpiElapsed">截至目前已上</span>
                 <strong id="att-kpi-elapsed" class="att-kpi-val">0</strong>
               </div>
               <div class="att-kpi-card">
-                <span class="att-kpi-label">综合出勤率</span>
+                <span class="att-kpi-label" data-i18n="att.kpiRate">综合出勤率</span>
                 <strong id="att-kpi-rate" class="att-kpi-val">—</strong>
               </div>
               <div class="att-kpi-card">
-                <span class="att-kpi-label">未记录节数</span>
+                <span class="att-kpi-label" data-i18n="att.kpiMissed">未记录节数</span>
                 <strong id="att-kpi-missed" class="att-kpi-val">0</strong>
               </div>
             </div>
 
             <div class="toolbar">
-              <div id="att-status-filters" class="filter-pills" aria-label="按考勤状态筛选"></div>
+              <div id="att-status-filters" class="filter-pills" aria-label="按考勤状态筛选" data-i18n-aria-label="att.statusFilterAria"></div>
               <div class="toolbar-inputs">
-                <input id="att-search" type="search" placeholder="搜索课程代码或课程名称" aria-label="搜索考勤课程">
+                <input id="att-search" type="search" placeholder="搜索课程代码或课程名称" aria-label="搜索考勤课程" data-i18n-placeholder="att.searchPlaceholder" data-i18n-aria-label="att.searchAria">
               </div>
             </div>
 
@@ -270,10 +275,10 @@
 
             <div id="attendance-empty" class="empty-glass" hidden>
               <div class="empty-ico">✓</div>
-              <h3 id="att-empty-title">还没有考勤进度数据</h3>
-              <p id="att-empty-detail">点击「同步 OLE」读取各门课程的 My Progress 出勤记录，并结合课表计算已上课次与出勤目标。</p>
+              <h3 id="att-empty-title" data-i18n="att.emptyTitle">还没有考勤进度数据</h3>
+              <p id="att-empty-detail" data-i18n="att.emptyDetail">点击「同步 OLE」读取各门课程的 My Progress 出勤记录，并结合课表计算已上课次与出勤目标。</p>
               <div class="empty-actions">
-                <button id="att-empty-sync" type="button" class="btn-glass primary small">↻ 同步 OLE</button>
+                <button id="att-empty-sync" type="button" class="btn-glass primary small" data-i18n="common.syncOle">↻ 同步 OLE</button>
               </div>
             </div>
           </div>
@@ -282,21 +287,21 @@
         <article id="schedule-panel" class="glass workspace-panel">
           <div class="panel-head">
             <div>
-              <h2>每周课表 <span id="course-count" class="count-pill">0</span></h2>
-              <p class="panel-sub">记录上课时间、教室与直达链接。</p>
+              <h2><span data-i18n="sched.heading">每周课表</span> <span id="course-count" class="count-pill">0</span></h2>
+              <p class="panel-sub" data-i18n="sched.sub">记录上课时间、教室与直达链接。</p>
             </div>
             <div class="panel-head-actions">
-              <div class="view-switch" role="tablist" aria-label="课表视图切换">
-                <button id="sched-view-grid" type="button" class="view-switch-btn active" role="tab" aria-selected="true">课表</button>
-                <button id="sched-view-list" type="button" class="view-switch-btn" role="tab" aria-selected="false">列表</button>
+              <div class="view-switch" role="tablist" aria-label="课表视图切换" data-i18n-aria-label="sched.viewSwitchAria">
+                <button id="sched-view-grid" type="button" class="view-switch-btn active" role="tab" aria-selected="true" data-i18n="sched.viewGrid">课表</button>
+                <button id="sched-view-list" type="button" class="view-switch-btn" role="tab" aria-selected="false" data-i18n="sched.viewList">列表</button>
               </div>
               <label id="sched-weekend-wrap" class="inline-check">
                 <input id="sched-show-weekend" type="checkbox">
-                <span>含周末</span>
+                <span data-i18n="sched.includeWeekend">含周末</span>
               </label>
-              <button id="clear-courses-btn" type="button" class="btn-glass danger small" hidden>清空课表</button>
-              <button id="import-ps-schedule-btn" type="button" class="btn-glass small">↓ 导入课表</button>
-              <button id="add-course" type="button" class="btn-glass primary small">＋ 添加课程</button>
+              <button id="clear-courses-btn" type="button" class="btn-glass danger small" data-i18n="sched.clearBtn" hidden>清空课表</button>
+              <button id="import-ps-schedule-btn" type="button" class="btn-glass small" data-i18n="sched.importBtn">↓ 导入课表</button>
+              <button id="add-course" type="button" class="btn-glass primary small" data-i18n="sched.addBtn">＋ 添加课程</button>
             </div>
           </div>
 
@@ -305,18 +310,18 @@
           </div>
 
           <div id="schedule-list-pane" class="schedule-list-pane" hidden>
-            <div id="day-filters" class="filter-pills compact" aria-label="按星期筛选"></div>
+            <div id="day-filters" class="filter-pills compact" aria-label="按星期筛选" data-i18n-aria-label="sched.dayFilterAria"></div>
             <div id="course-list" class="course-card-list"></div>
           </div>
 
           <div id="courses-empty" class="empty-glass">
             <div class="empty-ico">◷</div>
-            <h3>整理你的每周课表</h3>
-            <p>添加课程名称、教室和直达链接，面板会自动计算下一节课倒计时。</p>
-            <button id="empty-add-course" type="button" class="btn-glass primary small">＋ 添加第一节课</button>
+            <h3 data-i18n="sched.emptyTitle">整理你的每周课表</h3>
+            <p data-i18n="sched.emptyDetail">添加课程名称、教室和直达链接，面板会自动计算下一节课倒计时。</p>
+            <button id="empty-add-course" type="button" class="btn-glass primary small" data-i18n="sched.emptyAddBtn">＋ 添加第一节课</button>
           </div>
 
-          <p class="footnote">课前系统提醒与 DDL 通知需浏览器保持运行；所有数据均保存在本机，不会上传至第三方服务器。</p>
+          <p class="footnote" data-i18n="sched.footnote">课前系统提醒与 DDL 通知需浏览器保持运行；所有数据均保存在本机，不会上传至第三方服务器。</p>
         </article>
       </section>
     </main>
@@ -327,16 +332,16 @@
   <aside id="settings-drawer" class="glass-drawer" role="dialog" aria-modal="true" aria-labelledby="settings-drawer-title" hidden>
     <div class="drawer-head">
       <div>
-        <span class="eyebrow">PREFERENCES &amp; TOOLS</span>
-        <h2 id="settings-drawer-title">设置与数据备份</h2>
+        <span class="eyebrow" data-i18n="settings.eyebrow">PREFERENCES &amp; TOOLS</span>
+        <h2 id="settings-drawer-title" data-i18n="settings.title">设置与数据备份</h2>
       </div>
-      <button type="button" class="icon-btn close-drawer" aria-label="关闭">×</button>
+      <button type="button" class="icon-btn close-drawer" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
     </div>
     <div class="drawer-body settings-stack">
       <form id="settings-form" class="glass-subtle drawer-card">
-        <span class="eyebrow">SCHEDULE</span>
-        <h3>课表与课前提醒</h3>
-        <label>课表时区
+        <span class="eyebrow" data-i18n="settings.scheduleEyebrow">SCHEDULE</span>
+        <h3 data-i18n="settings.scheduleTitle">课表与课前提醒</h3>
+        <label><span data-i18n="settings.timeZoneLabel">课表时区</span>
           <input id="time-zone" required placeholder="Asia/Hong_Kong" list="time-zones">
           <datalist id="time-zones">
             <option value="Asia/Hong_Kong">
@@ -345,53 +350,53 @@
             <option value="Asia/Singapore">
             <option value="UTC">
           </datalist>
-          <small>按此时区计算课程与作业倒计时。</small>
+          <small data-i18n="settings.timeZoneHint">按此时区计算课程与作业倒计时。</small>
         </label>
-        <label>课前提醒提前（分钟）
+        <label><span data-i18n="settings.leadLabel">课前提醒提前（分钟）</span>
           <input id="class-reminder-lead" type="number" min="1" max="120" step="1" value="10" required>
-          <small>范围 1–120 分钟。</small>
+          <small data-i18n="settings.leadHint">范围 1–120 分钟。</small>
         </label>
         <label class="check-row">
           <input id="class-reminder-setting" type="checkbox">
-          <span>启用课前 Windows 系统通知提醒</span>
+          <span data-i18n="settings.enableClassReminder">启用课前 Windows 系统通知提醒</span>
         </label>
         <div class="drawer-card-footer">
-          <button class="btn-glass primary" type="submit">保存设置</button>
+          <button class="btn-glass primary" type="submit" data-i18n="common.saveSettings">保存设置</button>
         </div>
       </form>
 
       <article id="shortcut-card" class="glass-subtle drawer-card">
-        <span class="eyebrow">QUICK ACCESS</span>
-        <h3>快速打开面板</h3>
-        <p class="muted small-text">复制扩展面板地址保存为书签，或将扩展图标固定到 Edge 工具栏一键直达。</p>
-        <label>面板地址
+        <span class="eyebrow" data-i18n="quickAccess.eyebrow">QUICK ACCESS</span>
+        <h3 data-i18n="quickAccess.title">快速打开面板</h3>
+        <p class="muted small-text" data-i18n="quickAccess.desc">复制扩展面板地址保存为书签，或将扩展图标固定到 Edge 工具栏一键直达。</p>
+        <label><span data-i18n="quickAccess.urlLabel">面板地址</span>
           <input id="shortcut-url" type="text" readonly>
         </label>
         <div class="button-stack">
-          <button id="copy-dashboard-url" type="button" class="btn-glass primary">复制面板地址</button>
+          <button id="copy-dashboard-url" type="button" class="btn-glass primary" data-i18n="quickAccess.copyUrl">复制面板地址</button>
         </div>
-        <small class="muted shortcut-hint">提示：点击 Edge 地址栏右侧的扩展图标（拼图），将「Campus Hub」设为「在工具栏中显示」即可随时一键打开。</small>
+        <small class="muted shortcut-hint" data-i18n="quickAccess.hint">提示：点击 Edge 地址栏右侧的扩展图标（拼图），将「Campus Hub」设为「在工具栏中显示」即可随时一键打开。</small>
       </article>
 
       <article class="glass-subtle drawer-card">
-        <span class="eyebrow">YOUR DATA</span>
-        <h3>课表导出与导入</h3>
-        <p class="muted small-text">备份仅包含课表与时区提醒设置，不包含任何账号或登录信息。</p>
+        <span class="eyebrow" data-i18n="data.eyebrow">YOUR DATA</span>
+        <h3 data-i18n="data.title">课表导出与导入</h3>
+        <p class="muted small-text" data-i18n="data.desc">备份仅包含课表与时区提醒设置，不包含任何账号或登录信息。</p>
         <div class="button-stack">
-          <button id="export-config" type="button" class="btn-glass">导出课表 JSON</button>
-          <button id="import-config" type="button" class="btn-glass">导入课表 JSON</button>
+          <button id="export-config" type="button" class="btn-glass" data-i18n="data.exportBtn">导出课表 JSON</button>
+          <button id="import-config" type="button" class="btn-glass" data-i18n="data.importBtn">导入课表 JSON</button>
         </div>
         <input id="import-file" type="file" accept=".json,application/json" hidden>
       </article>
 
       <article class="glass-subtle drawer-card">
-        <span class="eyebrow">GOOD TO KNOW</span>
-        <h3>使用说明</h3>
+        <span class="eyebrow" data-i18n="help.eyebrow">GOOD TO KNOW</span>
+        <h3 data-i18n="help.title">使用说明</h3>
         <ul class="help-list">
-          <li>扩展直接复用你浏览器里已登录的 HKMU OLE 会话，不读取或保存密码。</li>
-          <li>关闭面板不影响后台 DDL 提醒与课前通知；浏览器退出或电脑休眠时不会弹窗。</li>
-          <li>如果同步提示需要登录，点右上角「打开 OLE ↗」完成登录后再点「同步 OLE」。</li>
-          <li>所有数据保存在本机浏览器存储中，卸载扩展会清空本地配置，请按需导出备份。</li>
+          <li data-i18n="help.item1">扩展直接复用你浏览器里已登录的 HKMU OLE 会话，不读取或保存密码。</li>
+          <li data-i18n="help.item2">关闭面板不影响后台 DDL 提醒与课前通知；浏览器退出或电脑休眠时不会弹窗。</li>
+          <li data-i18n="help.item3">如果同步提示需要登录，点顶部「登录OLE」完成登录后再点「同步 OLE」。</li>
+          <li data-i18n="help.item4">所有数据保存在本机浏览器存储中，卸载扩展会清空本地配置，请按需导出备份。</li>
         </ul>
       </article>
     </div>
@@ -400,29 +405,29 @@
   <aside id="archive-drawer" class="glass-drawer wide" role="dialog" aria-modal="true" aria-labelledby="archive-drawer-title" hidden>
     <div class="drawer-head">
       <div>
-        <span class="eyebrow">ATTENDANCE ARCHIVE</span>
-        <h2 id="archive-drawer-title">考勤归档库</h2>
+        <span class="eyebrow" data-i18n="archive.eyebrow">ATTENDANCE ARCHIVE</span>
+        <h2 id="archive-drawer-title" data-i18n="archive.title">考勤归档库</h2>
       </div>
-      <button type="button" class="icon-btn close-drawer" aria-label="关闭">×</button>
+      <button type="button" class="icon-btn close-drawer" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
     </div>
     <div class="drawer-body settings-stack">
       <div class="archive-create-row">
-        <input id="att-drawer-new-folder-name" type="text" maxlength="40" placeholder="新建归档文件夹（如：2026 秋、已结课）" aria-label="新建归档文件夹名称">
-        <button id="att-drawer-create-folder-btn" type="button" class="btn-glass primary small">＋ 新建归档夹</button>
+        <input id="att-drawer-new-folder-name" type="text" maxlength="40" placeholder="新建归档文件夹（如：2026 秋、已结课）" aria-label="新建归档文件夹名称" data-i18n-placeholder="archive.newFolderPlaceholder" data-i18n-aria-label="archive.newFolderAria">
+        <button id="att-drawer-create-folder-btn" type="button" class="btn-glass primary small" data-i18n="archive.createFolderBtn">＋ 新建归档夹</button>
       </div>
-      <div id="att-archive-folder-tabs" class="filter-pills" aria-label="归档文件夹筛选"></div>
+      <div id="att-archive-folder-tabs" class="filter-pills" aria-label="归档文件夹筛选" data-i18n-aria-label="archive.folderTabsAria"></div>
       <div id="att-folder-manage-bar" class="archive-folder-bar" hidden>
         <strong id="att-folder-manage-name"></strong>
         <div class="news-actions-right">
-          <button id="att-rename-folder-btn" type="button" class="btn-glass small">重命名</button>
-          <button id="att-delete-folder-btn" type="button" class="btn-glass danger small">删除此归档夹</button>
+          <button id="att-rename-folder-btn" type="button" class="btn-glass small" data-i18n="archive.renameBtn">重命名</button>
+          <button id="att-delete-folder-btn" type="button" class="btn-glass danger small" data-i18n="archive.deleteFolderBtn">删除此归档夹</button>
         </div>
       </div>
       <div id="att-archive-course-list" class="att-list"></div>
       <div id="att-archive-empty" class="empty-glass" hidden>
         <div class="empty-ico">▤</div>
-        <h3 id="att-archive-empty-title">暂无归档课程</h3>
-        <p id="att-archive-empty-detail">在「考勤进度」中点击任意课程卡片的「归档」，即可移入自定义文件夹。</p>
+        <h3 id="att-archive-empty-title" data-i18n="archive.emptyTitle">暂无归档课程</h3>
+        <p id="att-archive-empty-detail" data-i18n="archive.emptyDetail">可先在上方新建自定义归档夹，再从「考勤进度」归档往期课程。</p>
       </div>
     </div>
   </aside>
@@ -431,39 +436,39 @@
     <form id="course-form">
       <div class="dialog-heading">
         <div>
-          <span class="eyebrow">CLASS SCHEDULE</span>
-          <h2 id="course-dialog-title">添加课程</h2>
+          <span class="eyebrow" data-i18n="courseDialog.eyebrow">CLASS SCHEDULE</span>
+          <h2 id="course-dialog-title" data-i18n="courseDialog.titleNew">添加课程</h2>
         </div>
-        <button type="button" class="icon-btn close-dialog" aria-label="关闭">×</button>
+        <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
-      <label>课程名称
-        <input id="course-name" required maxlength="100" placeholder="例如：COMP 3500SEF Lecture">
+      <label><span data-i18n="courseDialog.nameLabel">课程名称</span>
+        <input id="course-name" required maxlength="100" placeholder="例如：COMP 3500SEF Lecture" data-i18n-placeholder="courseDialog.namePlaceholder">
       </label>
       <div class="form-row two">
-        <label>教室 / 备注（可选）
-          <input id="course-room" maxlength="60" placeholder="例如：JCC E0302">
+        <label><span data-i18n="courseDialog.roomLabel">教室 / 备注（可选）</span>
+          <input id="course-room" maxlength="60" placeholder="例如：JCC E0302" data-i18n-placeholder="courseDialog.roomPlaceholder">
         </label>
-        <label>课程链接（可选）
+        <label><span data-i18n="courseDialog.urlLabel">课程链接（可选）</span>
           <input id="course-url" type="url" placeholder="https://iole.hkmu.edu.hk/...">
         </label>
       </div>
       <fieldset>
-        <legend>每周上课日</legend>
+        <legend data-i18n="courseDialog.daysLegend">每周上课日</legend>
         <div id="course-days" class="weekday-inputs"></div>
       </fieldset>
       <div class="form-row two">
-        <label>上课时间<input id="course-time" type="time" required></label>
-        <label>下课时间（可选）<input id="course-end-time" type="time"></label>
+        <label><span data-i18n="courseDialog.startTime">上课时间</span><input id="course-time" type="time" required></label>
+        <label><span data-i18n="courseDialog.endTime">下课时间（可选）</span><input id="course-end-time" type="time"></label>
       </div>
       <div class="form-row two">
-        <label>开始日期（可选）<input id="course-start" type="date"></label>
-        <label>结束日期（可选）<input id="course-end" type="date"></label>
+        <label><span data-i18n="courseDialog.startDate">开始日期（可选）</span><input id="course-start" type="date"></label>
+        <label><span data-i18n="courseDialog.endDate">结束日期（可选）</span><input id="course-end" type="date"></label>
       </div>
-      <label class="check-row"><input id="course-enabled" type="checkbox" checked><span>启用这门课程</span></label>
+      <label class="check-row"><input id="course-enabled" type="checkbox" checked><span data-i18n="courseDialog.enabled">启用这门课程</span></label>
       <div class="dialog-footer">
-        <button id="course-delete-btn" type="button" class="btn-glass danger dialog-footer-start" hidden>删除课程</button>
-        <button type="button" class="btn-glass close-dialog">取消</button>
-        <button type="submit" class="btn-glass primary">保存课程</button>
+        <button id="course-delete-btn" type="button" class="btn-glass danger dialog-footer-start" data-i18n="courseDialog.deleteBtn" hidden>删除课程</button>
+        <button type="button" class="btn-glass close-dialog" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-glass primary" data-i18n="courseDialog.saveBtn">保存课程</button>
       </div>
     </form>
   </dialog>
@@ -472,33 +477,33 @@
     <form id="assignment-form">
       <div class="dialog-heading">
         <div>
-          <span class="eyebrow">MANUAL DEADLINE</span>
-          <h2 id="assignment-dialog-title">手动添加 DDL</h2>
+          <span class="eyebrow" data-i18n="assDialog.eyebrow">MANUAL DEADLINE</span>
+          <h2 id="assignment-dialog-title" data-i18n="assDialog.titleNew">手动添加 DDL</h2>
         </div>
-        <button type="button" class="icon-btn close-dialog" aria-label="关闭">×</button>
+        <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
-      <label>作业 / 事项标题
-        <input id="ass-title" required maxlength="120" placeholder="例如：Project Group 分组表单">
+      <label><span data-i18n="assDialog.titleLabel">作业 / 事项标题</span>
+        <input id="ass-title" required maxlength="120" placeholder="例如：Project Group 分组表单" data-i18n-placeholder="assDialog.titlePlaceholder">
       </label>
       <div class="form-row two">
-        <label>课程代码（可选）
-          <input id="ass-course" maxlength="30" list="assignment-course-suggestions" placeholder="例如：COMP 3500SEF">
+        <label><span data-i18n="assDialog.courseLabel">课程代码（可选）</span>
+          <input id="ass-course" maxlength="30" list="assignment-course-suggestions" placeholder="例如：COMP 3500SEF" data-i18n-placeholder="assDialog.coursePlaceholder">
           <datalist id="assignment-course-suggestions"></datalist>
         </label>
-        <label>成绩占比（可选）
-          <input id="ass-weight" maxlength="20" placeholder="例如：15% 或 15">
+        <label><span data-i18n="assDialog.weightLabel">成绩占比（可选）</span>
+          <input id="ass-weight" maxlength="20" placeholder="例如：15% 或 15" data-i18n-placeholder="assDialog.weightPlaceholder">
         </label>
       </div>
       <div class="form-row two">
-        <label>截止日期（可选）<input id="ass-due-date" type="date"></label>
-        <label>截止时间（可选）<input id="ass-due-time" type="time"></label>
+        <label><span data-i18n="assDialog.dueDate">截止日期（可选）</span><input id="ass-due-date" type="date"></label>
+        <label><span data-i18n="assDialog.dueTime">截止时间（可选）</span><input id="ass-due-time" type="time"></label>
       </div>
-      <label>相关链接（可选）<input id="ass-url" type="url" placeholder="https://..."></label>
-      <label>备注（可选）<textarea id="ass-note" rows="3" maxlength="300" placeholder="例如：仅组长提交，需要 PDF 格式"></textarea></label>
-      <p class="muted small-text">如未填写截止时间，默认按当日 23:59（课表时区）计算倒计时。</p>
+      <label><span data-i18n="assDialog.urlLabel">相关链接（可选）</span><input id="ass-url" type="url" placeholder="https://..."></label>
+      <label><span data-i18n="assDialog.noteLabel">备注（可选）</span><textarea id="ass-note" rows="3" maxlength="300" placeholder="例如：仅组长提交，需要 PDF 格式" data-i18n-placeholder="assDialog.notePlaceholder"></textarea></label>
+      <p class="muted small-text" data-i18n="assDialog.hint">如未填写截止时间，默认按当日 23:59（课表时区）计算倒计时。</p>
       <div class="dialog-footer">
-        <button type="button" class="btn-glass close-dialog">取消</button>
-        <button type="submit" class="btn-glass primary">保存作业</button>
+        <button type="button" class="btn-glass close-dialog" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-glass primary" data-i18n="assDialog.saveBtn">保存作业</button>
       </div>
     </form>
   </dialog>
@@ -507,35 +512,35 @@
     <form id="assignment-settings-form">
       <div class="dialog-heading">
         <div>
-          <span class="eyebrow">SYNC &amp; NOTIFICATIONS</span>
-          <h2>同步与 DDL 提醒</h2>
+          <span class="eyebrow" data-i18n="assSettings.eyebrow">SYNC &amp; NOTIFICATIONS</span>
+          <h2 data-i18n="assSettings.title">同步与 DDL 提醒</h2>
         </div>
-        <button type="button" class="icon-btn close-dialog" aria-label="关闭">×</button>
+        <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
-      <label class="check-row"><input id="ass-auto-sync" type="checkbox"><span>启用后台定时同步 OLE 作业</span></label>
-      <label id="ass-auto-interval-field">同步间隔（小时）
+      <label class="check-row"><input id="ass-auto-sync" type="checkbox"><span data-i18n="assSettings.autoSync">启用后台定时同步 OLE 作业</span></label>
+      <label id="ass-auto-interval-field"><span data-i18n="assSettings.intervalLabel">同步间隔（小时）</span>
         <input id="ass-auto-interval" type="number" min="1" max="24" step="1" value="6" required>
-        <small>范围 1–24 小时，建议保持低频（如 4–6 小时）。</small>
+        <small data-i18n="assSettings.intervalHint">范围 1–24 小时，建议保持低频（如 4–6 小时）。</small>
       </label>
-      <label class="check-row"><input id="ass-enrich-details" type="checkbox" checked><span>补全课程页详情（成绩权重 %、题目文档与额外测验）</span></label>
+      <label class="check-row"><input id="ass-enrich-details" type="checkbox" checked><span data-i18n="assSettings.enrich">补全课程页详情（成绩权重 %、题目文档与额外测验）</span></label>
       <div class="dialog-divider"></div>
-      <label class="check-row"><input id="ass-notify-enabled" type="checkbox" checked><span>启用作业 DDL 系统弹窗提醒</span></label>
+      <label class="check-row"><input id="ass-notify-enabled" type="checkbox" checked><span data-i18n="assSettings.notifyEnabled">启用作业 DDL 系统弹窗提醒</span></label>
       <fieldset id="ass-notify-options-wrap" class="notify-fieldset">
-        <legend>提醒时间节点（每档只提醒一次）</legend>
+        <legend data-i18n="assSettings.notifyLegend">提醒时间节点（每档只提醒一次）</legend>
         <div class="notify-lead-options">
-          <label><input type="checkbox" name="ass-notify-lead" value="72"><span>3 天前</span></label>
-          <label><input type="checkbox" name="ass-notify-lead" value="24"><span>24 小时前</span></label>
-          <label><input type="checkbox" name="ass-notify-lead" value="12"><span>12 小时前</span></label>
-          <label><input type="checkbox" name="ass-notify-lead" value="3"><span>3 小时前</span></label>
-          <label><input type="checkbox" name="ass-notify-lead" value="1"><span>1 小时前</span></label>
+          <label><input type="checkbox" name="ass-notify-lead" value="72"><span data-i18n="assSettings.lead72">3 天前</span></label>
+          <label><input type="checkbox" name="ass-notify-lead" value="24"><span data-i18n="assSettings.lead24">24 小时前</span></label>
+          <label><input type="checkbox" name="ass-notify-lead" value="12"><span data-i18n="assSettings.lead12">12 小时前</span></label>
+          <label><input type="checkbox" name="ass-notify-lead" value="3"><span data-i18n="assSettings.lead3">3 小时前</span></label>
+          <label><input type="checkbox" name="ass-notify-lead" value="1"><span data-i18n="assSettings.lead1">1 小时前</span></label>
         </div>
-        <label class="check-row notify-overdue-row"><input id="ass-notify-overdue" type="checkbox" checked><span>作业刚逾期时提醒一次（48 小时内）</span></label>
+        <label class="check-row notify-overdue-row"><input id="ass-notify-overdue" type="checkbox" checked><span data-i18n="assSettings.notifyOverdue">作业刚逾期时提醒一次（48 小时内）</span></label>
       </fieldset>
-      <p class="muted small-text">系统通知需浏览器保持运行且系统未开启勿扰模式。点击通知可直接跳转到「作业与 DDL」。</p>
+      <p class="muted small-text" data-i18n="assSettings.hint">系统通知需浏览器保持运行且系统未开启勿扰模式。点击通知可直接跳转到「作业与 DDL」。</p>
       <div class="dialog-footer">
-        <button type="button" id="ass-dialog-test-notify" class="btn-glass">发送测试通知</button>
-        <button type="button" class="btn-glass close-dialog">取消</button>
-        <button type="submit" class="btn-glass primary">保存设置</button>
+        <button type="button" id="ass-dialog-test-notify" class="btn-glass" data-i18n="assSettings.testBtn">发送测试通知</button>
+        <button type="button" class="btn-glass close-dialog" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-glass primary" data-i18n="common.saveSettings">保存设置</button>
       </div>
     </form>
   </dialog>
@@ -544,18 +549,18 @@
     <form id="ps-import-form" method="dialog">
       <div class="dialog-heading">
         <div>
-          <span class="eyebrow">MYHKMU SCHEDULE</span>
-          <h2>从 MyHKMU 导入课表</h2>
+          <span class="eyebrow" data-i18n="ps.eyebrow">MYHKMU SCHEDULE</span>
+          <h2 data-i18n="ps.title">从 MyHKMU 导入课表</h2>
         </div>
-        <button type="button" class="icon-btn close-dialog" aria-label="关闭">×</button>
+        <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
       <div class="ps-import-bar">
-        <button id="ps-fetch-btn" type="button" class="btn-glass primary small">↻ 自动读取 MyHKMU 课表</button>
-        <a id="ps-open-page-link" class="btn-glass small" href="https://vis90prd.hkmu.edu.hk/psc/s90prd/EMPLOYEE/PSFT_HR/c/SA_LEARNER_SERVICES.SSR_SSENRL_LIST.GBL" target="_blank" rel="noreferrer">打开 MyHKMU 课表页 ↗</a>
-        <button id="ps-pick-html-btn" type="button" class="btn-glass small">选择本地 HTML 文件</button>
+        <button id="ps-fetch-btn" type="button" class="btn-glass primary small" data-i18n="ps.fetchBtn">↻ 自动读取 MyHKMU 课表</button>
+        <a id="ps-open-page-link" class="btn-glass small" href="https://vis90prd.hkmu.edu.hk/psc/s90prd/EMPLOYEE/PSFT_HR/c/SA_LEARNER_SERVICES.SSR_SSENRL_LIST.GBL" target="_blank" rel="noreferrer" data-i18n="ps.openPageBtn">打开 MyHKMU 课表页 ↗</a>
+        <button id="ps-pick-html-btn" type="button" class="btn-glass small" data-i18n="ps.pickHtmlBtn">选择本地 HTML 文件</button>
         <input id="ps-html-file" type="file" accept=".html,.htm" hidden>
       </div>
-      <div id="ps-import-status" class="ps-import-status" data-status="idle" role="status" aria-live="polite">
+      <div id="ps-import-status" class="ps-import-status" data-status="idle" role="status" aria-live="polite" data-i18n="ps.statusIdle">
         点击「自动读取 MyHKMU 课表」，将优先读取已打开的 List View 页面；也可导入本地保存的 HTML 文件。
       </div>
       <div id="ps-preview-wrap" class="ps-preview-wrap" hidden>
@@ -563,20 +568,20 @@
           <div class="ps-preview-left">
             <label class="inline-check">
               <input id="ps-select-all" type="checkbox" checked>
-              <span>全选</span>
+              <span data-i18n="ps.selectAll">全选</span>
             </label>
             <strong id="ps-term-label" class="small-text"></strong>
           </div>
-          <select id="ps-import-mode" aria-label="导入方式">
-            <option value="merge">合并更新（新增并补全结束时间/教室）</option>
-            <option value="replace">替换现有全部课表</option>
+          <select id="ps-import-mode" aria-label="导入方式" data-i18n-aria-label="ps.modeAria">
+            <option value="merge" data-i18n="ps.modeMerge">合并更新（新增并补全结束时间/教室）</option>
+            <option value="replace" data-i18n="ps.modeReplace">替换现有全部课表</option>
           </select>
         </div>
         <div id="ps-preview-list" class="ps-preview-list"></div>
       </div>
       <div class="dialog-footer">
-        <button type="button" class="btn-glass close-dialog">取消</button>
-        <button type="button" id="ps-confirm-import-btn" class="btn-glass primary" disabled>确认导入选中课程</button>
+        <button type="button" class="btn-glass close-dialog" data-i18n="common.cancel">取消</button>
+        <button type="button" id="ps-confirm-import-btn" class="btn-glass primary" data-i18n="ps.confirmBtn" disabled>确认导入选中课程</button>
       </div>
     </form>
   </dialog>
@@ -585,21 +590,21 @@
     <form id="att-archive-pick-form">
       <div class="dialog-heading">
         <div>
-          <span class="eyebrow">ARCHIVE COURSE</span>
-          <h2 id="att-pick-title">归档课程</h2>
+          <span class="eyebrow" data-i18n="archive.pickEyebrow">ARCHIVE COURSE</span>
+          <h2 id="att-pick-title" data-i18n="archive.pickTitleNew">归档课程</h2>
         </div>
-        <button type="button" class="icon-btn close-dialog" aria-label="关闭">×</button>
+        <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
       <div id="att-pick-course-label" class="att-pick-course"></div>
       <div id="att-pick-folder-list" class="att-pick-folder-list"></div>
       <div class="archive-create-row">
-        <input id="att-pick-new-folder-name" type="text" maxlength="40" placeholder="新建归档文件夹名称（自定义）" aria-label="新建归档文件夹名称">
-        <button id="att-pick-create-folder-btn" type="button" class="btn-glass small">＋ 新建并选中</button>
+        <input id="att-pick-new-folder-name" type="text" maxlength="40" placeholder="新建归档文件夹名称（自定义）" aria-label="新建归档文件夹名称" data-i18n-placeholder="archive.pickNewPlaceholder" data-i18n-aria-label="archive.newFolderAria">
+        <button id="att-pick-create-folder-btn" type="button" class="btn-glass small" data-i18n="archive.pickCreateSelectBtn">＋ 新建并选中</button>
       </div>
       <div class="dialog-footer">
-        <button id="att-pick-unarchive-btn" type="button" class="btn-glass dialog-footer-start" hidden>移回主列表</button>
-        <button type="button" class="btn-glass close-dialog">取消</button>
-        <button id="att-pick-confirm-btn" type="submit" class="btn-glass primary">确认归档</button>
+        <button id="att-pick-unarchive-btn" type="button" class="btn-glass dialog-footer-start" data-i18n="archive.unarchiveBtn" hidden>移回主列表</button>
+        <button type="button" class="btn-glass close-dialog" data-i18n="common.cancel">取消</button>
+        <button id="att-pick-confirm-btn" type="submit" class="btn-glass primary" data-i18n="archive.pickConfirmBtn">确认归档</button>
       </div>
     </form>
   </dialog>
@@ -608,25 +613,25 @@
     <form id="att-target-form">
       <div class="dialog-heading">
         <div>
-          <span class="eyebrow">ATTENDANCE TARGET</span>
-          <h2 id="att-target-title">出勤率目标规划</h2>
+          <span class="eyebrow" data-i18n="target.eyebrow">ATTENDANCE TARGET</span>
+          <h2 id="att-target-title" data-i18n="target.titleNew">出勤率目标规划</h2>
         </div>
-        <button type="button" class="icon-btn close-dialog" aria-label="关闭">×</button>
+        <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
       <div id="att-target-course-label" class="att-pick-course"></div>
       <div id="att-target-presets" class="att-target-presets"></div>
-      <label>目标出勤率（%）
-        <input id="att-target-percent" type="number" min="1" max="100" step="1" required placeholder="例如：80">
+      <label><span data-i18n="target.percentLabel">目标出勤率（%）</span>
+        <input id="att-target-percent" type="number" min="1" max="100" step="1" required placeholder="例如：80" data-i18n-placeholder="target.percentPlaceholder">
       </label>
-      <label>本学期总节数（可选覆写）
-        <input id="att-target-total-override" type="number" min="1" max="200" step="1" placeholder="留空自动按课表计算">
+      <label><span data-i18n="target.totalLabel">本学期总节数（可选覆写）</span>
+        <input id="att-target-total-override" type="number" min="1" max="200" step="1" placeholder="留空自动按课表计算" data-i18n-placeholder="target.totalPlaceholder">
         <small id="att-target-total-hint"></small>
       </label>
       <div id="att-target-live-preview" class="att-target-preview"></div>
       <div class="dialog-footer">
-        <button id="att-target-clear-btn" type="button" class="btn-glass danger dialog-footer-start" hidden>清除目标</button>
-        <button type="button" class="btn-glass close-dialog">取消</button>
-        <button type="submit" class="btn-glass primary">保存目标</button>
+        <button id="att-target-clear-btn" type="button" class="btn-glass danger dialog-footer-start" data-i18n="target.clearBtn" hidden>清除目标</button>
+        <button type="button" class="btn-glass close-dialog" data-i18n="common.cancel">取消</button>
+        <button type="submit" class="btn-glass primary" data-i18n="target.saveBtn">保存目标</button>
       </div>
     </form>
   </dialog>

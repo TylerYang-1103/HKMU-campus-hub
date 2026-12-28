@@ -2,7 +2,8 @@ import { buildAssignmentViewList, buildCourseColorMap, buildCourseNewsViewList, 
 import { extractCourseCodeKey, layoutDayEvents, parsePeopleSoftScheduleHtml, parseTimeToMinutes } from "./ps-schedule.js";
 import { buildAttendanceProgressView, computeAttendancePlan } from "./attendance-progress.js";
 import { emptyScheduleConfig, nextClassOccurrence, validateScheduleConfig } from "./schedule.js";
-import { WEEKDAYS, httpUrl, zonedParts } from "./time.js";
+import { httpUrl, zonedParts } from "./time.js";
+import { LANG_KEY, applyI18nToDocument, detectDefaultLang, getDateLocale, getWeekdayLabels, normalizeLang, t } from "./i18n.js";
 
 const $ = selector => document.querySelector(selector);
 const THEME_KEY = "campusHubTheme";
@@ -77,14 +78,77 @@ function guarded(fn) {
     finally { if (button) button.disabled = false; }
   };
 }
+let currentLang = getLangPref();
+function getLangPref() {
+  try {
+    const raw = localStorage.getItem(LANG_KEY);
+    return raw ? normalizeLang(raw) : detectDefaultLang();
+  } catch {
+    return detectDefaultLang();
+  }
+}
+function hasSavedLangPref() {
+  try { return Boolean(localStorage.getItem(LANG_KEY)); } catch { return false; }
+}
+function tr(key, vars = {}) {
+  return t(key, vars, currentLang);
+}
+function weekdays() {
+  return getWeekdayLabels(currentLang);
+}
+function renderWeekdayInputs(selectedDays = null) {
+  const wrap = $("#course-days");
+  const checked = new Set(
+    selectedDays ?? [...wrap.querySelectorAll("input:checked")].map(i => Number(i.value))
+  );
+  wrap.replaceChildren();
+  const labels = weekdays();
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    const label = node("label");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = day;
+    input.checked = checked.has(day);
+    label.append(input, node("span", labels[day]));
+    wrap.append(label);
+  }
+}
+function updateLangButtons() {
+  document.querySelectorAll("#lang-switcher .lang-btn").forEach(btn => {
+    const active = btn.dataset.lang === currentLang;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-pressed", String(active));
+  });
+}
+function setLanguage(lang, persistBackground = true) {
+  currentLang = normalizeLang(lang);
+  try { localStorage.setItem(LANG_KEY, currentLang); } catch { /* Ignore storage errors. */ }
+  updateLangButtons();
+  applyI18nToDocument(document, currentLang);
+  renderWeekdayInputs();
+  applyTheme(getThemePref());
+  $("#shortcut-url").value = currentDashboardUrl() || tr("shortcut.urlFallback");
+  setWorkspaceTab(activeWorkspaceTab);
+  render();
+  if (persistBackground && globalThis.chrome?.runtime?.id) {
+    void send("SET_LANG", { lang: currentLang }).catch(() => {});
+  }
+}
+
 async function send(type, values = {}) {
-  if (!globalThis.chrome?.runtime?.id) throw new Error("请通过扩展图标打开此面板。");
+  if (!globalThis.chrome?.runtime?.id) throw new Error(tr("common.openInNewTabErr"));
   const reply = await chrome.runtime.sendMessage({ type, ...values });
-  if (!reply?.ok) throw new Error(reply?.error || "扩展后台无响应，请重新加载扩展。");
+  if (!reply?.ok) throw new Error(reply?.error || tr("common.bgNoResponse"));
   return reply.data;
 }
 async function refresh() {
   data = await send("GET_STATE");
+  if (!hasSavedLangPref() && data.lang) {
+    currentLang = normalizeLang(data.lang);
+    updateLangButtons();
+    applyI18nToDocument(document, currentLang);
+    renderWeekdayInputs();
+  }
   render();
 }
 async function command(type, values = {}) {
@@ -92,7 +156,7 @@ async function command(type, values = {}) {
   await refresh();
 }
 async function saveSchedule(schedule, type = "SAVE_SCHEDULE") {
-  const checked = validateScheduleConfig(schedule);
+  const checked = validateScheduleConfig(schedule, currentLang);
   await send(type, { schedule: checked, revision: data.schedule.revision });
   await refresh();
 }
@@ -106,7 +170,7 @@ function safeHref(url) {
   return url ? (httpUrl(url) || "") : "";
 }
 function dateTime(ms) {
-  return new Intl.DateTimeFormat("zh-CN", {
+  return new Intl.DateTimeFormat(getDateLocale(currentLang), {
     timeZone: data.schedule.settings.timeZone,
     month: "2-digit",
     day: "2-digit",
@@ -117,10 +181,10 @@ function dateTime(ms) {
 }
 function durationText(ms) {
   const minutes = Math.max(1, Math.ceil(ms / 60000));
-  if (minutes < 60) return `${minutes} 分钟后`;
+  if (minutes < 60) return tr("duration.minutesLater", { n: minutes });
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return rest ? `${hours} 小时 ${rest} 分钟后` : `${hours} 小时后`;
+  return rest ? tr("duration.hoursMinutesLater", { h: hours, m: rest }) : tr("duration.hoursLater", { h: hours });
 }
 
 // Theme controller
@@ -138,7 +202,7 @@ function applyTheme(pref) {
     : pref;
   document.documentElement.dataset.theme = resolved;
   document.documentElement.dataset.themePref = pref;
-  const labels = { dark: "☾ 夜间", light: "☀ 浅色", system: "◐ 自动" };
+  const labels = { dark: tr("theme.dark"), light: tr("theme.light"), system: tr("theme.system") };
   $("#theme-cycle-label").textContent = labels[pref] || labels.dark;
 }
 function cycleTheme() {
@@ -180,10 +244,10 @@ function setWorkspaceTab(tab) {
   $("#news-mark-all-read-btn").hidden = !isNews;
   $("#att-open-archive-btn").hidden = !isAtt;
   $("#workspace-panel-sub").textContent = isNews
-    ? "HKMU OLE 各门课程公告聚合，自动标亮考试与变动。"
+    ? tr("workspace.subNews")
     : isAtt
-      ? "对比 OLE 出勤记录与课表节数，规划出勤率目标与可缺勤余量。"
-      : "HKMU OLE 作业自动同步与自定义截止时间。";
+      ? tr("workspace.subAttendance")
+      : tr("workspace.subAssignments");
   renderCourseNews();
   renderAttendanceProgress();
 }
@@ -223,7 +287,7 @@ function renderClock() {
     second: "2-digit",
     hourCycle: "h23"
   }).format(new Date());
-  $("#date-label").textContent = new Intl.DateTimeFormat("zh-CN", {
+  $("#date-label").textContent = new Intl.DateTimeFormat(getDateLocale(currentLang), {
     timeZone: zone,
     month: "long",
     day: "numeric",
@@ -237,14 +301,14 @@ function renderClock() {
     const nextTimeRange = next.course.endTime ? `${dateTime(next.at)}–${next.course.endTime}` : dateTime(next.at);
     const roomText = next.course.room ? ` · ${next.course.room}` : "";
     $("#next-detail").textContent = `${nextTimeRange}${roomText}`;
-    $("#next-countdown").textContent = `约 ${durationText(next.at - Date.now())}`;
+    $("#next-countdown").textContent = tr("hero.approxCountdown", { text: durationText(next.at - Date.now()) });
     const safeUrl = safeHref(next.course.url);
     $("#next-open-link").hidden = !safeUrl;
     if (safeUrl) $("#next-open-link").href = safeUrl;
   } else {
-    $("#next-name").textContent = data.schedule.courses.length ? "暂无近期课程" : "还没有待上的课程";
-    $("#next-detail").textContent = "在下方「每周课表」添加你的课程时间和教室。";
-    $("#next-countdown").textContent = "等待设置";
+    $("#next-name").textContent = data.schedule.courses.length ? tr("hero.noRecentTitle") : tr("hero.noUpcomingTitle");
+    $("#next-detail").textContent = tr("hero.emptyDetail");
+    $("#next-countdown").textContent = tr("hero.waiting");
     $("#next-open-link").hidden = true;
   }
 }
@@ -255,16 +319,16 @@ function renderOleSession() {
   const status = checkingOle ? "checking" : (session.status || "unknown");
   panel.dataset.status = status;
   const views = {
-    checking: ["正在检查 OLE 会话", "静默检测 iole.hkmu.edu.hk 登录状态。"],
-    authenticated: ["OLE 已登录", "当前浏览器会话可直接同步作业与 DDL。"],
-    login_required: ["需要登录 OLE", "请先打开 OLE 登录，再回来点「同步 OLE」。"],
-    error: ["暂时无法连接 OLE", session.detail || "请检查网络后重试。"],
-    unknown: ["尚未检查 OLE 会话", "使用静默连接检测 iole.hkmu.edu.hk 登录状态。"]
+    checking: [tr("ole.checkingTitle"), tr("ole.checkingDetail")],
+    authenticated: [tr("ole.authTitle"), tr("ole.authDetail")],
+    login_required: [tr("ole.loginTitle"), tr("ole.loginDetail")],
+    error: [tr("ole.errorTitle"), session.detail || tr("ole.errorDetail")],
+    unknown: [tr("ole.unknownTitle"), tr("ole.unknownDetail")]
   };
   const [title, detail] = views[status] || views.unknown;
   $("#ole-status-title").textContent = title;
   $("#ole-status-detail").textContent = detail;
-  $("#ole-status-time").textContent = session.checkedAt ? `检查于 ${dateTime(session.checkedAt)}` : "";
+  $("#ole-status-time").textContent = session.checkedAt ? tr("ole.checkedAt", { time: dateTime(session.checkedAt) }) : "";
   $("#ole-login-link").classList.toggle("accent", status === "login_required");
   $("#ole-recheck").disabled = checkingOle;
 }
@@ -329,10 +393,11 @@ function renderTimetableGrid(allCourses) {
 
   const todayDay = new Date(`${zonedParts(Date.now(), data.schedule.settings.timeZone).date}T12:00:00Z`).getUTCDay();
 
+  const dayLabels = weekdays();
   const headRow = node("div", undefined, "tt-head-row");
-  headRow.append(node("div", "时间", "tt-corner"));
+  headRow.append(node("div", tr("sched.timeCol"), "tt-corner"));
   for (const d of visibleDays) {
-    headRow.append(node("div", WEEKDAYS[d], d === todayDay ? "tt-day-head is-today" : "tt-day-head"));
+    headRow.append(node("div", dayLabels[d], d === todayDay ? "tt-day-head is-today" : "tt-day-head"));
   }
 
   const bodyRow = node("div", undefined, "tt-body-row");
@@ -378,11 +443,11 @@ function renderTimetableGrid(allCourses) {
         ext.href = safeUrl;
         ext.target = "_blank";
         ext.rel = "noreferrer";
-        ext.title = "打开课程页面";
+        ext.title = tr("sched.openCoursePageTitle");
         ext.addEventListener("click", e => e.stopPropagation());
         head.append(ext);
       } else if (!course.enabled) {
-        head.append(node("span", "停用", "tt-event-pill"));
+        head.append(node("span", tr("common.disabledShort"), "tt-event-pill"));
       }
       block.append(head);
 
@@ -390,7 +455,7 @@ function renderTimetableGrid(allCourses) {
       block.append(node("span", timeLabel, "tt-event-time"));
       const subText = [titleComp, course.room].filter(Boolean).join(" · ");
       if (subText) block.append(node("span", subText, "tt-event-sub"));
-      block.title = `${course.name}\n${timeLabel}${course.room ? `\n${course.room}` : ""}（点击编辑）`;
+      block.title = `${course.name}\n${timeLabel}${course.room ? `\n${course.room}` : ""}${tr("sched.clickToEdit")}`;
       block.addEventListener("click", () => openCourseDialog(course));
       dayCol.append(block);
     }
@@ -404,9 +469,10 @@ function renderTimetableGrid(allCourses) {
 function renderCourses() {
   const filters = $("#day-filters");
   filters.replaceChildren();
+  const dayLabels = weekdays();
   for (const day of ["all", 1, 2, 3, 4, 5, 6, 0]) {
     filters.append(
-      action(day === "all" ? "全部" : WEEKDAYS[day], () => { dayFilter = day; renderCourses(); }, `filter${dayFilter === day ? " active" : ""}`)
+      action(day === "all" ? tr("common.all") : dayLabels[day], () => { dayFilter = day; renderCourses(); }, `filter${dayFilter === day ? " active" : ""}`)
     );
   }
   const courses = data.schedule.courses
@@ -433,31 +499,31 @@ function renderCourses() {
     const meta = node("div", undefined, "course-card-meta");
     const metaLeft = node("div", undefined, "course-meta-left");
     if (course.room) metaLeft.append(node("span", course.room, "course-tag room"));
-    const dayStr = [1, 2, 3, 4, 5, 6, 0].filter(d => course.days.includes(d)).map(d => WEEKDAYS[d]).join(" / ");
+    const dayStr = [1, 2, 3, 4, 5, 6, 0].filter(d => course.days.includes(d)).map(d => dayLabels[d]).join(" / ");
     metaLeft.append(node("span", dayStr, "course-tag"));
     if (course.startDate || course.endDate) {
-      metaLeft.append(node("span", `${course.startDate || "不限"}—${course.endDate || "不限"}`, "course-tag"));
+      metaLeft.append(node("span", `${course.startDate || tr("common.unlimited")}—${course.endDate || tr("common.unlimited")}`, "course-tag"));
     }
-    const toggle = action(course.enabled ? "已启用" : "已停用", async () => {
+    const toggle = action(course.enabled ? tr("common.enabled") : tr("common.disabled"), async () => {
       const cfg = structuredClone(data.schedule);
       cfg.courses.find(c => c.id === course.id).enabled = !course.enabled;
       await saveSchedule(cfg);
     }, `status-badge${course.enabled ? "" : " off"}`);
-    toggle.title = "点击切换启用状态";
+    toggle.title = tr("sched.toggleStatusTitle");
     meta.append(metaLeft, toggle);
 
     const actions = node("div", undefined, "course-card-actions");
     if (safeUrl) {
-      const link = node("a", "打开链接 ↗", "btn-glass small");
+      const link = node("a", tr("common.openLink"), "btn-glass small");
       link.href = safeUrl;
       link.target = "_blank";
       link.rel = "noreferrer";
       actions.append(link);
     }
     actions.append(
-      action("编辑", () => openCourseDialog(course), "text-btn"),
-      action("删除", async () => {
-        if (!confirm(`删除课程“${course.name}”？`)) return;
+      action(tr("common.edit"), () => openCourseDialog(course), "text-btn"),
+      action(tr("common.delete"), async () => {
+        if (!confirm(tr("sched.confirmDeleteCourse", { name: course.name }))) return;
         const cfg = structuredClone(data.schedule);
         cfg.courses = cfg.courses.filter(c => c.id !== course.id);
         await saveSchedule(cfg);
@@ -481,7 +547,7 @@ function courseDisplayList(store, items) {
   return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
 }
 function formatDueLabel(item) {
-  if (!item.dueDateText && item.dueAt === null) return "无截止日期";
+  if (!item.dueDateText && item.dueAt === null) return tr("ass.dueNoDate");
   if (item.dueAt !== null) {
     return item.hasTime
       ? dateTime(item.dueAt)
@@ -500,7 +566,9 @@ function makeExternalLink(label, url, className = "btn-glass small") {
 }
 
 function createCourseBadge(item, colorMap) {
-  const codeText = item.courseDisplay || item.courseCode || "自定义";
+  const genericNames = new Set(["手动添加", "手動新增", "Manual", "自定义", "自訂", "Custom"]);
+  const rawCode = item.courseDisplay || item.courseCode || "";
+  const codeText = !rawCode || genericNames.has(rawCode) ? tr("common.custom") : rawCode;
   const hue = getCourseHue(colorMap, item.courseCode || item.courseDisplay);
   const badge = node("span", undefined, hue === null ? "ass-course-badge is-custom" : "ass-course-badge");
   if (hue !== null) badge.style.setProperty("--course-hue", String(hue));
@@ -508,8 +576,7 @@ function createCourseBadge(item, colorMap) {
 
   let nameText = typeof item.courseName === "string" ? item.courseName.trim() : "";
   const isGenericName = !nameText
-    || nameText === "手动添加"
-    || nameText === "自定义"
+    || genericNames.has(nameText)
     || nameText === codeText
     || nameText === item.courseCode;
   if (isGenericName) {
@@ -521,7 +588,7 @@ function createCourseBadge(item, colorMap) {
       if (matchedCourse?.name) nameText = String(matchedCourse.name).trim();
     }
   }
-  if (nameText && nameText !== codeText && nameText !== item.courseCode && nameText !== "手动添加" && nameText !== "自定义") {
+  if (nameText && nameText !== codeText && nameText !== item.courseCode && !genericNames.has(nameText)) {
     badge.append(node("span", nameText, "course-badge-name"));
     badge.title = `${codeText} · ${nameText}`;
   } else {
@@ -533,28 +600,53 @@ function createCourseBadge(item, colorMap) {
 function renderAssignments() {
   const store = data.assignments || emptyAssignmentsStore();
   const settings = data.assignmentSettings || emptyAssignmentSettings();
-  const { items, summary } = buildAssignmentViewList(store, Date.now());
+  const { items, summary } = buildAssignmentViewList(store, Date.now(), currentLang);
 
   const syncPanel = $("#assignment-sync-panel");
   const status = syncingAssignments ? "syncing" : (store.lastSyncStatus || "idle");
   syncPanel.dataset.status = status;
   const titles = {
-    idle: "尚未同步 OLE 作业",
-    syncing: "正在同步 OLE 作业…",
-    ok: "OLE 作业已同步",
-    auth_required: "需要登录 OLE 才能同步",
-    error: "同步失败（已保留缓存）"
+    idle: tr("sync.idleTitle"),
+    syncing: tr("sync.syncingTitle"),
+    ok: tr("sync.okTitle"),
+    auth_required: tr("sync.authTitle"),
+    error: tr("sync.errorTitle")
   };
   $("#ass-sync-title").textContent = titles[status] || titles.idle;
-  $("#ass-sync-detail").textContent = syncingAssignments
-    ? "正在后台读取课程、作业状态与详情。"
-    : (store.lastSyncMessage || "点击右上角按钮即可静默同步。");
+  let syncDetailText = store.lastSyncMessage || tr("sync.idleDetail");
+  if (syncingAssignments) {
+    syncDetailText = tr("sync.syncingDetail");
+  } else if (status === "ok" && store.syncStats) {
+    const st = store.syncStats;
+    const totalFt = (store.courses || []).filter(c => c?.ftMainUrl).length;
+    const detailNote = settings.enrichCourseDetails
+      ? tr("sync.detailNote", {
+        enriched: st.enrichedCourses || 0,
+        total: totalFt,
+        failed: st.failedCourses ? tr("sync.failedNote", { n: st.failedCourses }) : ""
+      })
+      : "";
+    syncDetailText = tr("sync.summary", {
+      courses: st.courseCount ?? (store.courses || []).length,
+      ole: st.totalOle ?? (store.oleItems || []).length,
+      news: st.totalNews ?? (store.courseNews || []).length,
+      att: st.totalAttendanceRecords ?? 0,
+      detail: detailNote
+    });
+  } else if (status === "auth_required") {
+    syncDetailText = tr("sync.authRequiredMsg");
+  }
+  $("#ass-sync-detail").textContent = syncDetailText;
   const alarmText = settings.autoSyncEnabled && Number.isFinite(data.assignmentsAlarm?.scheduledTime)
-    ? ` · 下次同步 ${durationText(Math.max(0, data.assignmentsAlarm.scheduledTime - Date.now()))}`
+    ? tr("sync.nextSync", { text: durationText(Math.max(0, data.assignmentsAlarm.scheduledTime - Date.now())) })
     : "";
   const notifySummary = settings.notifyEnabled
-    ? `提醒：${(settings.notifyLeadHours || []).length ? settings.notifyLeadHours.map(h => h >= 24 && h % 24 === 0 ? `${h / 24}天` : `${h}h`).join("/") : "仅逾期"}`
-    : "提醒：关";
+    ? tr("sync.notifyPrefix", {
+      text: (settings.notifyLeadHours || []).length
+        ? settings.notifyLeadHours.map(h => h >= 24 && h % 24 === 0 ? tr("sync.unitDays", { n: h / 24 }) : tr("sync.unitHours", { n: h })).join("/")
+        : tr("sync.notifyOnlyOverdue")
+    })
+    : tr("sync.notifyOff");
   $("#ass-sync-time").textContent = store.lastSyncAt
     ? `${dateTime(store.lastSyncAt)}${alarmText} · ${notifySummary}`
     : notifySummary;
@@ -569,17 +661,17 @@ function renderAssignments() {
 
   const soonest = items.find(i => !i.hidden && !i.done && i.dueAt !== null);
   $("#spotlight-text").textContent = soonest
-    ? `${soonest.courseDisplay || "自定义"} · ${soonest.title}（${soonest.countdownText}）`
-    : "暂无迫近截止项";
+    ? `${soonest.courseDisplay || tr("common.custom")} · ${soonest.title} (${soonest.countdownText})`
+    : tr("pulse.spotlightEmpty");
 
   const filtersWrap = $("#ass-status-filters");
   filtersWrap.replaceChildren();
   const statusTabs = [
-    ["pending", `待完成 ${summary.pendingCount}`],
-    ["urgent", `紧急与逾期 ${summary.overdueCount + summary.urgentCount}`],
-    ["all", `全部 ${summary.totalVisible}`],
-    ["done", `已完成 ${summary.doneCount}`],
-    ["hidden", `已隐藏 ${summary.hiddenCount}`]
+    ["pending", tr("ass.filterPending", { n: summary.pendingCount })],
+    ["urgent", tr("ass.filterUrgent", { n: summary.overdueCount + summary.urgentCount })],
+    ["all", tr("ass.filterAll", { n: summary.totalVisible })],
+    ["done", tr("ass.filterDone", { n: summary.doneCount })],
+    ["hidden", tr("ass.filterHidden", { n: summary.hiddenCount })]
   ];
   for (const [key, label] of statusTabs) {
     filtersWrap.append(
@@ -590,9 +682,9 @@ function renderAssignments() {
   const courses = courseDisplayList(store, items);
   const courseSelect = $("#ass-course-filter");
   const previousCourse = assCourseFilter;
-  courseSelect.replaceChildren(new Option("全部课程", "all"), ...courses.map(([code, display]) => new Option(display, code)));
+  courseSelect.replaceChildren(new Option(tr("ass.allCourses"), "all"), ...courses.map(([code, display]) => new Option(display, code)));
   if (items.some(i => i.source === "manual" && !i.courseCode)) {
-    courseSelect.append(new Option("自定义（未填课程）", "__custom__"));
+    courseSelect.append(new Option(tr("ass.customNoCourse"), "__custom__"));
   }
   const hasOption = [...courseSelect.options].some(opt => opt.value === previousCourse);
   assCourseFilter = hasOption ? previousCourse : "all";
@@ -625,10 +717,8 @@ function renderAssignments() {
   $("#assignments-empty").hidden = filtered.length > 0;
   if (!filtered.length) {
     const hasAny = items.length > 0;
-    $("#ass-empty-title").textContent = hasAny ? "当前筛选下没有作业" : "还没有作业数据";
-    $("#ass-empty-detail").textContent = hasAny
-      ? "可切换状态筛选、清空搜索词，或同步最新 OLE 作业。"
-      : "点击「同步 OLE」自动拉取课程 DDL，或手动添加自定义截止日期。";
+    $("#ass-empty-title").textContent = hasAny ? tr("ass.emptyFilteredTitle") : tr("ass.emptyTitle");
+    $("#ass-empty-detail").textContent = hasAny ? tr("ass.emptyFilteredDetail") : tr("ass.emptyDetail");
     $("#ass-empty-sync").hidden = hasAny && status === "ok";
   }
 
@@ -638,51 +728,51 @@ function renderAssignments() {
     const main = node("div", undefined, "ass-card-main");
     const topMeta = node("div", undefined, "ass-meta-row");
     topMeta.append(createCourseBadge(item, colorMap));
-    if (item.source === "manual") topMeta.append(node("span", "手动", "ass-tag manual"));
-    else if (item.fromCoursePageOnly) topMeta.append(node("span", item.type || "课程页", "ass-tag info"));
+    if (item.source === "manual") topMeta.append(node("span", tr("ass.tagManual"), "ass-tag manual"));
+    else if (item.fromCoursePageOnly) topMeta.append(node("span", item.type || tr("ass.tagCoursePage"), "ass-tag info"));
     if (item.weight) {
       const wText = item.weight.includes("%") ? item.weight : `${item.weight}%`;
-      topMeta.append(node("span", `占 ${wText}`, "ass-tag weight"));
+      topMeta.append(node("span", tr("ass.tagWeight", { w: wText }), "ass-tag weight"));
     }
-    if (item.submitted) topMeta.append(node("span", "OLE 已提交", "ass-tag submitted"));
-    else if (item.manualDone) topMeta.append(node("span", "已标记完成", "ass-tag submitted"));
+    if (item.submitted) topMeta.append(node("span", tr("ass.tagSubmitted"), "ass-tag submitted"));
+    else if (item.manualDone) topMeta.append(node("span", tr("ass.tagManualDone"), "ass-tag submitted"));
 
     main.append(topMeta, node("h3", item.title, "ass-title"));
     if (item.note) main.append(node("p", item.note, "ass-note"));
     if (item.submitted && item.submittedAtText) {
-      main.append(node("small", `提交记录：${item.submittedAtText}`, "meta-text"));
+      main.append(node("small", tr("ass.submittedAt", { time: item.submittedAtText }), "meta-text"));
     }
 
     const side = node("div", undefined, "ass-card-side");
     const dueBox = node("div", undefined, "ass-due-box");
     const countdown = node("span", item.countdownText, `urgency-pill urgency-${item.urgency}`);
     countdown.dataset.assCountdownId = item.id;
-    dueBox.append(countdown, node("span", `DDL ${formatDueLabel(item)}`, "ass-due-date"));
+    dueBox.append(countdown, node("span", tr("ass.dueLabel", { text: formatDueLabel(item) }), "ass-due-date"));
 
     const actions = node("div", undefined, "ass-actions");
-    const submitLink = makeExternalLink("提交 ↗", item.submitUrl, "btn-glass primary small");
-    const questionLink = makeExternalLink("题目", item.questionUrl, "btn-glass small");
-    const courseLink = makeExternalLink("课程页", item.courseUrl, "text-btn");
-    const manualLink = item.source === "manual" ? makeExternalLink("打开 ↗", item.url, "btn-glass small") : null;
+    const submitLink = makeExternalLink(tr("ass.submitLink"), item.submitUrl, "btn-glass primary small");
+    const questionLink = makeExternalLink(tr("ass.questionLink"), item.questionUrl, "btn-glass small");
+    const courseLink = makeExternalLink(tr("ass.courseLink"), item.courseUrl, "text-btn");
+    const manualLink = item.source === "manual" ? makeExternalLink(tr("common.openShort"), item.url, "btn-glass small") : null;
     if (submitLink) actions.append(submitLink);
     if (questionLink) actions.append(questionLink);
     if (manualLink) actions.append(manualLink);
     if (courseLink && !submitLink) actions.append(courseLink);
     if (!item.submitted) {
-      actions.append(action(item.manualDone ? "取消完成" : "完成", async () => {
+      actions.append(action(item.manualDone ? tr("ass.unmarkDone") : tr("ass.markDone"), async () => {
         await command("UPDATE_ASSIGNMENT_OVERRIDE", { id: item.id, done: !item.manualDone });
       }, "text-btn"));
     }
-    actions.append(action(item.hidden ? "取消隐藏" : "隐藏", async () => {
+    actions.append(action(item.hidden ? tr("ass.unhide") : tr("ass.hide"), async () => {
       await command("UPDATE_ASSIGNMENT_OVERRIDE", { id: item.id, hidden: !item.hidden });
     }, "text-btn"));
     if (item.source === "manual") {
       actions.append(
-        action("编辑", () => openAssignmentDialog(item), "text-btn"),
-        action("删除", async () => {
-          if (!confirm(`删除手动作业“${item.title}”？`)) return;
+        action(tr("common.edit"), () => openAssignmentDialog(item), "text-btn"),
+        action(tr("common.delete"), async () => {
+          if (!confirm(tr("ass.confirmDelete", { title: item.title }))) return;
           await command("DELETE_MANUAL_ASSIGNMENT", { id: item.id });
-          toast("已删除作业。");
+          toast(tr("ass.deletedToast"));
         }, "text-btn danger")
       );
     }
@@ -722,9 +812,9 @@ function renderCourseNews() {
   const filtersWrap = $("#news-type-filters");
   filtersWrap.replaceChildren();
   const tabs = [
-    ["all", `全部 ${summary.totalCount}`],
-    ["exam", `考试 / Test ${summary.examCount}`],
-    ["unread", `未读 ${summary.unreadCount}`]
+    ["all", tr("news.filterAll", { n: summary.totalCount })],
+    ["exam", tr("news.filterExam", { n: summary.examCount })],
+    ["unread", tr("news.filterUnread", { n: summary.unreadCount })]
   ];
   for (const [key, label] of tabs) {
     filtersWrap.append(
@@ -735,7 +825,7 @@ function renderCourseNews() {
   const courses = courseDisplayList(store, items);
   const courseSelect = $("#news-course-filter");
   const prevCourse = newsCourseFilter;
-  courseSelect.replaceChildren(new Option("全部课程", "all"), ...courses.map(([code, display]) => new Option(display, code)));
+  courseSelect.replaceChildren(new Option(tr("ass.allCourses"), "all"), ...courses.map(([code, display]) => new Option(display, code)));
   newsCourseFilter = [...courseSelect.options].some(opt => opt.value === prevCourse) ? prevCourse : "all";
   courseSelect.value = newsCourseFilter;
 
@@ -757,10 +847,8 @@ function renderCourseNews() {
   empty.hidden = filtered.length > 0;
   if (!filtered.length) {
     const hasAny = items.length > 0;
-    $("#news-empty-title").textContent = hasAny ? "当前筛选下没有公告" : "还没有课程公告";
-    $("#news-empty-detail").textContent = hasAny
-      ? "可切换分类筛选、清空搜索词，或重新同步最新公告。"
-      : "点击「同步 OLE」自动拉取各门课程的 Course News。";
+    $("#news-empty-title").textContent = hasAny ? tr("news.emptyFilteredTitle") : tr("news.emptyTitle");
+    $("#news-empty-detail").textContent = hasAny ? tr("news.emptyFilteredDetail") : tr("news.emptyDetail");
     $("#news-empty-sync").hidden = hasAny && store.lastSyncStatus === "ok";
   }
 
@@ -773,11 +861,13 @@ function renderCourseNews() {
     const head = node("div", undefined, "news-card-head");
     const metaRow = node("div", undefined, "news-meta-row");
     metaRow.append(createCourseBadge(item, colorMap));
-    if (!item.read) metaRow.append(node("span", "未读", "news-tag unread"));
+    if (!item.read) metaRow.append(node("span", tr("news.tagUnread"), "news-tag unread"));
     for (const tag of item.tags || []) {
-      metaRow.append(node("span", tag.label, `news-tag ${tag.type}`));
+      const labelKey = `news.tag.${tag.type}`;
+      const localized = tr(labelKey);
+      metaRow.append(node("span", localized === labelKey ? tag.label : localized, `news-tag ${tag.type}`));
     }
-    head.append(metaRow, node("span", item.publishedText || "未知时间", "news-date"));
+    head.append(metaRow, node("span", item.publishedText || tr("common.unknownDate"), "news-date"));
 
     const toggleExpand = () => {
       if (expandedNewsIds.has(item.id)) {
@@ -795,9 +885,9 @@ function renderCourseNews() {
     card.append(head, titleEl);
 
     if (isExpanded) {
-      card.append(node("div", item.bodyText || "该公告暂无正文预览，请点击「查看原公告」查看完整内容。", "news-body-full"));
+      card.append(node("div", item.bodyText || tr("news.noBody"), "news-body-full"));
       if (item.author) {
-        card.append(node("small", `发布人：${item.author}`, "meta-text"));
+        card.append(node("small", tr("news.author", { author: item.author }), "meta-text"));
       }
       if (item.attachments?.length) {
         const attachWrap = node("div", undefined, "news-attachments");
@@ -815,16 +905,16 @@ function renderCourseNews() {
     const leftActions = node("div", undefined, "news-actions-left");
     const rightActions = node("div", undefined, "news-actions-right");
 
-    const expandBtn = node("button", isExpanded ? "收起正文" : "展开全文", "btn-glass small");
+    const expandBtn = node("button", isExpanded ? tr("news.collapse") : tr("news.expand"), "btn-glass small");
     expandBtn.type = "button";
     expandBtn.addEventListener("click", toggleExpand);
     leftActions.append(expandBtn);
 
     if (item.attachments?.length && !isExpanded) {
-      leftActions.append(node("span", `附件 ${item.attachments.length}`, "meta-text"));
+      leftActions.append(node("span", tr("news.attachments", { n: item.attachments.length }), "meta-text"));
     }
 
-    const originLink = makeExternalLink("查看原公告 ↗", item.url || item.courseUrl, "text-btn");
+    const originLink = makeExternalLink(tr("news.viewOriginal"), item.url || item.courseUrl, "text-btn");
     if (originLink) {
       originLink.addEventListener("click", () => {
         if (!item.read) markNewsItemsRead([item.id]);
@@ -858,12 +948,12 @@ function buildAttendanceRecordListEl(records) {
     const row = node("div", undefined, "att-record-row");
     const left = node("div", undefined, "att-record-main");
     left.append(
-      node("strong", rec.date || "未知日期"),
+      node("strong", rec.date || tr("common.unknownDate")),
       node("span", rec.eventName || (rec.category === "lecture" ? "Lecture" : "Tutorial"), "ass-tag"),
       node("span", rec.group || "", "meta-text")
     );
     if (rec.source === "iattend") left.append(node("span", "iAttend", "ass-tag info"));
-    const rightText = [rec.time, rec.submittedAt ? `记录 ${rec.submittedAt}` : ""].filter(Boolean).join(" · ");
+    const rightText = [rec.time, rec.submittedAt ? tr("att.recordAt", { time: rec.submittedAt }) : ""].filter(Boolean).join(" · ");
     row.append(left, node("span", rightText || "present", "att-record-time"));
     recList.append(row);
   }
@@ -882,44 +972,39 @@ function buildAttendancePlanBoxEl(item) {
     tracking: "is-tracking",
     needs_total: "is-needs-total"
   };
-  const stateLabelMap = {
-    achieved: "已达标 ✓",
-    safe: "余量充足",
-    warn: "仅剩 1 次",
-    tight: "零容错",
-    impossible: "已无法达标",
-    tracking: "目标跟踪中",
-    needs_total: "需填总节数"
-  };
   const sc = stateClassMap[p.planState] || "is-tracking";
   const box = node("div", undefined, `att-plan-box ${sc}`);
   const head = node("div", undefined, "att-plan-head");
   const left = node("div", undefined, "att-meta-row");
   left.append(
-    node("strong", `目标 ${p.targetPercent}%`),
-    node("span", stateLabelMap[p.planState] || "跟踪中", `att-plan-badge ${sc}`)
+    node("strong", tr("plan.targetLabel", { p: p.targetPercent })),
+    node("span", tr(`plan.state.${p.planState}`), `att-plan-badge ${sc}`)
   );
   head.append(left);
   if (p.totalSessions !== null) {
-    head.append(node("span", `需 ${p.requiredSessions} / ${p.totalSessions} 节${p.totalSource === "manual" ? "（手动）" : ""}`, "meta-text mono"));
+    head.append(node("span", tr("plan.needOfTotal", {
+      req: p.requiredSessions,
+      total: p.totalSessions,
+      manual: p.totalSource === "manual" ? tr("plan.manualSuffix") : ""
+    }), "meta-text mono"));
   }
   box.append(head);
 
   const metrics = node("div", undefined, "att-plan-metrics");
   if (p.planState === "needs_total") {
-    metrics.append(node("span", "当前未能从课表识别学期总节数，点击「目标」填写总节数即可算出剩余可缺勤次数。"));
+    metrics.append(node("span", tr("plan.needsTotalText")));
   } else if (p.knownElapsed) {
     if (p.impossible) {
-      metrics.append(node("span", `已超额缺勤 ${Math.abs(p.remainingMissAllowance)} 次（最多可缺勤 ${p.maxAllowedMisses} 次，最高可达 ${p.maxPossibleRate}%）`));
+      metrics.append(node("span", tr("plan.impossibleText", { over: Math.abs(p.remainingMissAllowance), max: p.maxAllowedMisses, rate: p.maxPossibleRate })));
     } else if (p.achieved) {
-      metrics.append(node("span", `已满足 ${p.requiredSessions} 节要求，剩余可缺勤 ${Math.max(0, p.remainingMissAllowance)} 次（最多 ${p.maxAllowedMisses} 次）`));
+      metrics.append(node("span", tr("plan.achievedText", { req: p.requiredSessions, rem: Math.max(0, p.remainingMissAllowance), max: p.maxAllowedMisses })));
     } else {
-      metrics.append(node("span", `剩余可缺勤 ${p.remainingMissAllowance} 次（最多 ${p.maxAllowedMisses} 次）`));
-      if (p.neededMoreSessions > 0) metrics.append(node("span", `还需出勤 ${p.neededMoreSessions} 节`));
+      metrics.append(node("span", tr("plan.remainingMiss", { rem: p.remainingMissAllowance, max: p.maxAllowedMisses })));
+      if (p.neededMoreSessions > 0) metrics.append(node("span", tr("plan.needMore", { n: p.neededMoreSessions })));
     }
   } else {
-    metrics.append(node("span", `最多可缺勤 ${p.maxAllowedMisses} 次`));
-    if (!p.achieved && p.neededMoreSessions > 0) metrics.append(node("span", `还需出勤 ${p.neededMoreSessions} 节`));
+    metrics.append(node("span", tr("plan.maxMissOnly", { max: p.maxAllowedMisses })));
+    if (!p.achieved && p.neededMoreSessions > 0) metrics.append(node("span", tr("plan.needMore", { n: p.neededMoreSessions })));
   }
   box.append(metrics);
   return box;
@@ -942,7 +1027,7 @@ function updateTargetLivePreview() {
   updateTargetPresetActive();
   const pct = Number($("#att-target-percent").value);
   if (!Number.isInteger(pct) || pct < 1 || pct > 100) {
-    preview.textContent = "请输入 1–100 之间的整数目标出勤率。";
+    preview.textContent = tr("target.previewInvalidPct");
     return;
   }
   const rawTotal = $("#att-target-total-override").value.trim();
@@ -950,7 +1035,7 @@ function updateTargetLivePreview() {
   if (rawTotal !== "") {
     const parsed = Number(rawTotal);
     if (!Number.isInteger(parsed) || parsed < 1 || parsed > 200) {
-      preview.textContent = "学期总节数须为 1–200 之间的整数，或留空自动计算。";
+      preview.textContent = tr("target.previewInvalidTotal");
       return;
     }
     totalOverride = parsed;
@@ -965,7 +1050,7 @@ function updateTargetLivePreview() {
     rate: targetDialogItem.rate
   });
   if (!plan) {
-    preview.textContent = "无法计算目标规划。";
+    preview.textContent = tr("target.previewUnavailable");
     return;
   }
   const clsMap = {
@@ -979,24 +1064,40 @@ function updateTargetLivePreview() {
   };
   if (clsMap[plan.planState]) preview.classList.add(clsMap[plan.planState]);
   if (plan.totalSessions === null) {
-    preview.textContent = `目标 ${plan.targetPercent}%：请填写本学期总节数，以计算需出勤节数与最多可缺勤次数。`;
+    preview.textContent = tr("target.previewNeedsTotal", { p: plan.targetPercent });
     return;
   }
   if (!plan.knownElapsed) {
-    preview.textContent = `共 ${plan.totalSessions} 节，目标 ${plan.targetPercent}% 需出勤 ${plan.requiredSessions} 节，最多可缺勤 ${plan.maxAllowedMisses} 次${plan.achieved ? "（已达标）" : `（当前已出勤 ${targetDialogItem.attendedCount} 节，还需 ${plan.neededMoreSessions} 节）`}。`;
+    const suffix = plan.achieved
+      ? tr("target.previewAchievedSuffix")
+      : tr("target.previewNeedSuffix", { a: targetDialogItem.attendedCount, n: plan.neededMoreSessions });
+    preview.textContent = tr("target.previewNoElapsed", { total: plan.totalSessions, p: plan.targetPercent, req: plan.requiredSessions, max: plan.maxAllowedMisses, suffix });
     return;
   }
   if (plan.impossible) {
-    preview.textContent = `共 ${plan.totalSessions} 节，需出勤 ${plan.requiredSessions} 节（最多可缺勤 ${plan.maxAllowedMisses} 次）。目前已超额缺勤 ${Math.abs(plan.remainingMissAllowance)} 次，即使后续全勤最高可达 ${plan.maxPossibleRate}%。`;
+    preview.textContent = tr("target.previewImpossible", {
+      total: plan.totalSessions,
+      req: plan.requiredSessions,
+      max: plan.maxAllowedMisses,
+      over: Math.abs(plan.remainingMissAllowance),
+      rate: plan.maxPossibleRate
+    });
     return;
   }
-  preview.textContent = `共 ${plan.totalSessions} 节，需出勤 ${plan.requiredSessions} 节（最多可缺勤 ${plan.maxAllowedMisses} 次）。${plan.achieved ? "目前已达标！" : `还需出勤 ${plan.neededMoreSessions} 节，`}当前剩余可缺勤 ${plan.remainingMissAllowance} 次。`;
+  const statusText = plan.achieved ? tr("target.previewDoneNow") : tr("target.previewMoreNow", { n: plan.neededMoreSessions });
+  preview.textContent = tr("target.previewActive", {
+    total: plan.totalSessions,
+    req: plan.requiredSessions,
+    max: plan.maxAllowedMisses,
+    status: statusText,
+    rem: plan.remainingMissAllowance
+  });
 }
 
 function openTargetDialog(item) {
   targetDialogItem = item;
   $("#att-target-form").reset();
-  $("#att-target-title").textContent = item.target ? "调整出勤率目标" : "设置出勤率目标";
+  $("#att-target-title").textContent = item.target ? tr("target.titleEdit") : tr("target.titleNew");
   $("#att-target-clear-btn").hidden = !item.target;
   const store = data.assignments || emptyAssignmentsStore();
   const colorMap = buildCourseColorMap({
@@ -1005,7 +1106,10 @@ function openTargetDialog(item) {
   });
   $("#att-target-course-label").replaceChildren(
     createCourseBadge(item, colorMap),
-    node("span", `已出勤 ${item.attendedCount} 节${item.schedule.hasScheduleDates ? ` · 已上 ${item.schedule.elapsed} 节` : ""}`, "meta-text")
+    node("span", tr("target.summaryMeta", {
+      a: item.attendedCount,
+      elapsed: item.schedule.hasScheduleDates ? tr("target.summaryElapsed", { e: item.schedule.elapsed }) : ""
+    }), "meta-text")
   );
   const presetsWrap = $("#att-target-presets");
   presetsWrap.replaceChildren();
@@ -1022,8 +1126,8 @@ function openTargetDialog(item) {
   $("#att-target-percent").value = String(item.target?.targetPercent ?? 80);
   $("#att-target-total-override").value = item.target?.totalOverride ? String(item.target.totalOverride) : "";
   $("#att-target-total-hint").textContent = item.schedule.totalPlanned !== null
-    ? `课表自动识别本学期共 ${item.schedule.totalPlanned} 节，留空即可直接使用。`
-    : "当前未识别到课表总节数，建议手动填入本学期总节数。";
+    ? tr("target.hintAuto", { n: item.schedule.totalPlanned })
+    : tr("target.hintManual");
   updateTargetLivePreview();
   $("#att-target-dialog").showModal();
 }
@@ -1037,12 +1141,13 @@ function renderArchivePickList() {
     attendanceTargets: store.attendanceTargets || {},
     scheduleCourses: data.schedule.courses || [],
     now: Date.now(),
-    timeZone: data.schedule.settings.timeZone || "Asia/Hong_Kong"
+    timeZone: data.schedule.settings.timeZone || "Asia/Hong_Kong",
+    lang: currentLang
   });
   const list = $("#att-pick-folder-list");
   list.replaceChildren();
   if (!view.folders.length) {
-    list.append(node("div", "还没有归档文件夹，请在下方输入名字新建一个（如：2026 秋、已结课）。", "att-pick-empty"));
+    list.append(node("div", tr("archive.pickEmpty"), "att-pick-empty"));
     archivePickSelectedFolderId = "";
     $("#att-pick-confirm-btn").disabled = true;
     return;
@@ -1064,7 +1169,7 @@ function renderArchivePickList() {
       renderArchivePickList();
     });
     left.append(radio, node("span", folder.name));
-    label.append(left, node("span", `${folder.courseCount} 门`, "pill-count"));
+    label.append(left, node("span", tr("archive.folderCountUnit", { n: folder.courseCount }), "pill-count"));
     list.append(label);
   }
   $("#att-pick-confirm-btn").disabled = !archivePickSelectedFolderId;
@@ -1074,7 +1179,7 @@ function openArchivePickDialog(item) {
   archivePickTarget = item;
   archivePickSelectedFolderId = item.folderId || "";
   $("#att-pick-new-folder-name").value = "";
-  $("#att-pick-title").textContent = item.folderId ? "移动到其他归档夹" : "归档课程";
+  $("#att-pick-title").textContent = item.folderId ? tr("archive.pickTitleMove") : tr("archive.pickTitleNew");
   $("#att-pick-unarchive-btn").hidden = !item.folderId;
 
   const store = data.assignments || emptyAssignmentsStore();
@@ -1084,7 +1189,7 @@ function openArchivePickDialog(item) {
   });
   $("#att-pick-course-label").replaceChildren(
     createCourseBadge(item, colorMap),
-    node("span", `${item.termCode ? `学期 ${item.termCode} · ` : ""}${item.attendedCount} 节出勤`, "meta-text")
+    node("span", `${item.termCode ? `${tr("att.term", { term: item.termCode })} · ` : ""}${tr("att.attendedCount", { n: item.attendedCount })}`, "meta-text")
   );
   renderArchivePickList();
   $("#att-archive-pick-dialog").showModal();
@@ -1098,16 +1203,16 @@ function renderArchiveDrawer(view) {
 
   const tabsWrap = $("#att-archive-folder-tabs");
   tabsWrap.replaceChildren();
-  tabsWrap.append(action(`全部已归档 ${archivedItems.length}`, () => { archiveDrawerTab = "all"; renderArchiveDrawer(view); }, `filter${archiveDrawerTab === "all" ? " active" : ""}`));
+  tabsWrap.append(action(tr("archive.tabAll", { n: archivedItems.length }), () => { archiveDrawerTab = "all"; renderArchiveDrawer(view); }, `filter${archiveDrawerTab === "all" ? " active" : ""}`));
   for (const folder of folders) {
     tabsWrap.append(action(`${folder.name} ${folder.courseCount}`, () => { archiveDrawerTab = folder.id; renderArchiveDrawer(view); }, `filter${archiveDrawerTab === folder.id ? " active" : ""}`));
   }
-  tabsWrap.append(action(`已移除 ${deletedItems.length}`, () => { archiveDrawerTab = "deleted"; renderArchiveDrawer(view); }, `filter${archiveDrawerTab === "deleted" ? " active" : ""}`));
+  tabsWrap.append(action(tr("archive.tabDeleted", { n: deletedItems.length }), () => { archiveDrawerTab = "deleted"; renderArchiveDrawer(view); }, `filter${archiveDrawerTab === "deleted" ? " active" : ""}`));
 
   const activeFolder = folders.find(f => f.id === archiveDrawerTab) || null;
   $("#att-folder-manage-bar").hidden = !activeFolder;
   if (activeFolder) {
-    $("#att-folder-manage-name").textContent = `${activeFolder.name}（${activeFolder.courseCount} 门课程）`;
+    $("#att-folder-manage-name").textContent = tr("archive.folderCountLabel", { name: activeFolder.name, n: activeFolder.courseCount });
   }
 
   const isDeletedView = archiveDrawerTab === "deleted";
@@ -1123,14 +1228,14 @@ function renderArchiveDrawer(view) {
   empty.hidden = filtered.length > 0;
   if (!filtered.length) {
     if (isDeletedView) {
-      $("#att-archive-empty-title").textContent = "没有已移除的课程";
-      $("#att-archive-empty-detail").textContent = "从考勤进度删除的课程会暂存在这里，可随时恢复。";
+      $("#att-archive-empty-title").textContent = tr("archive.emptyDeletedTitle");
+      $("#att-archive-empty-detail").textContent = tr("archive.emptyDeletedDetail");
     } else if (activeFolder) {
-      $("#att-archive-empty-title").textContent = `“${activeFolder.name}”还是空的`;
-      $("#att-archive-empty-detail").textContent = "回到「考勤进度」点击课程卡片的「归档」，即可把课程放进这个文件夹。";
+      $("#att-archive-empty-title").textContent = tr("archive.emptyFolderTitle", { name: activeFolder.name });
+      $("#att-archive-empty-detail").textContent = tr("archive.emptyFolderDetail");
     } else {
-      $("#att-archive-empty-title").textContent = "暂无归档课程";
-      $("#att-archive-empty-detail").textContent = "可先在上方新建自定义归档夹，再从「考勤进度」归档往期课程。";
+      $("#att-archive-empty-title").textContent = tr("archive.emptyTitle");
+      $("#att-archive-empty-detail").textContent = tr("archive.emptyDetail");
     }
     return;
   }
@@ -1149,19 +1254,19 @@ function renderArchiveDrawer(view) {
     const head = node("div", undefined, "att-card-head");
     const metaRow = node("div", undefined, "att-meta-row");
     metaRow.append(createCourseBadge(item, colorMap));
-    if (item.termCode) metaRow.append(node("span", `学期 ${item.termCode}`, "ass-tag"));
+    if (item.termCode) metaRow.append(node("span", tr("att.term", { term: item.termCode }), "ass-tag"));
     if (!isDeletedView && item.folderName) metaRow.append(node("span", item.folderName, "ass-tag info"));
     const scoreBox = node("div", undefined, "att-score-box");
-    scoreBox.append(node("span", `${item.attendedCount} 节出勤`, "att-fraction"));
+    scoreBox.append(node("span", tr("att.attendedCount", { n: item.attendedCount }), "att-fraction"));
     head.append(metaRow, scoreBox);
     card.append(head);
 
     const breakdown = node("div", undefined, "att-breakdown-row");
     breakdown.append(
-      node("span", `Lecture ${item.lectureAttended} 节`, "att-chip"),
-      node("span", `Tutorial/Lab ${item.tutorialAttended} 节`, "att-chip")
+      node("span", tr("att.lecCount", { n: item.lectureAttended }), "att-chip"),
+      node("span", tr("att.tutCount", { n: item.tutorialAttended }), "att-chip")
     );
-    if (item.source === "snapshot") breakdown.append(node("span", "本地快照", "meta-text"));
+    if (item.source === "snapshot") breakdown.append(node("span", tr("att.sourceSnapshot"), "meta-text"));
     card.append(breakdown);
 
     const isExpanded = expandedArchiveKeys.has(item.key);
@@ -1173,7 +1278,7 @@ function renderArchiveDrawer(view) {
     const leftActions = node("div", undefined, "news-actions-left");
     const rightActions = node("div", undefined, "news-actions-right");
     if (item.records.length > 0) {
-      const expandBtn = node("button", isExpanded ? "收起明细" : `明细 (${item.records.length})`, "btn-glass small");
+      const expandBtn = node("button", isExpanded ? tr("att.collapseRecords") : tr("att.recordsShort", { n: item.records.length }), "btn-glass small");
       expandBtn.type = "button";
       expandBtn.addEventListener("click", () => {
         if (expandedArchiveKeys.has(item.key)) expandedArchiveKeys.delete(item.key);
@@ -1184,23 +1289,23 @@ function renderArchiveDrawer(view) {
     }
 
     if (isDeletedView) {
-      rightActions.append(action("恢复到考勤进度", async () => {
+      rightActions.append(action(tr("archive.restoreBtn"), async () => {
         const res = await send("MANAGE_ATTENDANCE_ARCHIVE", { action: "restore_course", courseKey: item.key });
         data.assignments = res.store;
         renderAttendanceProgress();
-        toast(`已恢复“${item.courseDisplay}”。`);
+        toast(tr("archive.restoredToast", { course: item.courseDisplay }));
       }, "btn-glass primary small"));
     } else {
       rightActions.append(
-        action("换归档夹", () => openArchivePickDialog(item), "btn-glass small"),
-        action("移回主列表", async () => {
+        action(tr("archive.moveBtn"), () => openArchivePickDialog(item), "btn-glass small"),
+        action(tr("archive.unarchiveBtn"), async () => {
           const res = await send("MANAGE_ATTENDANCE_ARCHIVE", { action: "unarchive_course", courseKey: item.key });
           data.assignments = res.store;
           renderAttendanceProgress();
-          toast(`已将“${item.courseDisplay}”移回主列表。`);
+          toast(tr("archive.unarchivedToast", { course: item.courseDisplay }));
         }, "text-btn"),
-        action("删除", async () => {
-          if (!confirm(`确定从归档库删除“${item.courseDisplay}”吗？误删可在「已移除」中恢复。`)) return;
+        action(tr("common.delete"), async () => {
+          if (!confirm(tr("archive.confirmDeleteArchived", { course: item.courseDisplay }))) return;
           const res = await send("MANAGE_ATTENDANCE_ARCHIVE", {
             action: "delete_course",
             courseKey: item.key,
@@ -1208,7 +1313,7 @@ function renderArchiveDrawer(view) {
           });
           data.assignments = res.store;
           renderAttendanceProgress();
-          toast(`已删除“${item.courseDisplay}”。`);
+          toast(tr("archive.deletedArchivedToast", { course: item.courseDisplay }));
         }, "text-btn danger")
       );
     }
@@ -1230,7 +1335,8 @@ function renderAttendanceProgress() {
     attendanceTargets: store.attendanceTargets || {},
     scheduleCourses: data.schedule.courses || [],
     now: Date.now(),
-    timeZone: data.schedule.settings.timeZone || "Asia/Hong_Kong"
+    timeZone: data.schedule.settings.timeZone || "Asia/Hong_Kong",
+    lang: currentLang
   });
   const { items, summary, archiveSummary } = view;
 
@@ -1252,10 +1358,10 @@ function renderAttendanceProgress() {
   const filtersWrap = $("#att-status-filters");
   filtersWrap.replaceChildren();
   const filterDefs = [
-    ["all", `全部 ${items.length}`],
-    ["active", `进行中 ${activeCount}`],
-    ["missed", `有未记录 ${missedCourseCount}`],
-    ["ole_only", `仅 OLE 记录 ${oleOnlyCount}`]
+    ["all", tr("att.filterAll", { n: items.length })],
+    ["active", tr("att.filterActive", { n: activeCount })],
+    ["missed", tr("att.filterMissed", { n: missedCourseCount })],
+    ["ole_only", tr("att.filterOleOnly", { n: oleOnlyCount })]
   ];
   for (const [key, label] of filterDefs) {
     filtersWrap.append(action(label, () => { attStatusFilter = key; renderAttendanceProgress(); }, `filter${attStatusFilter === key ? " active" : ""}`));
@@ -1279,10 +1385,8 @@ function renderAttendanceProgress() {
   empty.hidden = filtered.length > 0;
   if (!filtered.length) {
     const hasAny = items.length > 0;
-    $("#att-empty-title").textContent = hasAny ? "当前筛选下没有课程" : "还没有考勤进度数据";
-    $("#att-empty-detail").textContent = hasAny
-      ? "可切换状态筛选或清空搜索关键词。"
-      : "点击「同步 OLE」读取各门课程的 My Progress 出勤记录，并结合课表计算已上课次与出勤目标。";
+    $("#att-empty-title").textContent = hasAny ? tr("att.emptyFilteredTitle") : tr("att.emptyTitle");
+    $("#att-empty-detail").textContent = hasAny ? tr("att.emptyFilteredDetail") : tr("att.emptyDetail");
     $("#att-empty-sync").hidden = hasAny && store.lastSyncStatus === "ok";
   }
 
@@ -1293,15 +1397,6 @@ function renderAttendanceProgress() {
       ...items.map(i => ({ courseCode: i.courseCode, displayCode: i.courseDisplay }))
     ]
   });
-
-  const statusLabels = {
-    good: "出勤良好",
-    warn: "需留意",
-    risk: "缺勤偏多",
-    upcoming: "尚未开课",
-    ole_only: "仅 OLE 记录",
-    empty: "暂无记录"
-  };
 
   for (const item of filtered) {
     const statusClass = item.status === "good" ? "is-good"
@@ -1315,17 +1410,18 @@ function renderAttendanceProgress() {
     const head = node("div", undefined, "att-card-head");
     const metaRow = node("div", undefined, "att-meta-row");
     metaRow.append(createCourseBadge(item, colorMap));
-    if (item.termCode) metaRow.append(node("span", `学期 ${item.termCode}`, "ass-tag"));
-    else if (item.source === "schedule") metaRow.append(node("span", "课表", "ass-tag info"));
+    if (item.termCode) metaRow.append(node("span", tr("att.term", { term: item.termCode }), "ass-tag"));
+    else if (item.source === "schedule") metaRow.append(node("span", tr("att.sourceSchedule"), "ass-tag info"));
 
     const scoreBox = node("div", undefined, "att-score-box");
     const fractionText = item.schedule.hasScheduleDates && item.schedule.elapsed > 0
-      ? `${item.attendedCount} / ${item.schedule.elapsed} 节`
+      ? tr("att.fractionActive", { a: item.attendedCount, e: item.schedule.elapsed })
       : item.status === "upcoming"
-        ? `0 / 0（共 ${item.schedule.totalPlanned} 节）`
-        : `${item.attendedCount} 节`;
+        ? tr("att.fractionUpcoming", { n: item.schedule.totalPlanned })
+        : tr("att.fractionCount", { n: item.attendedCount });
     scoreBox.append(node("span", fractionText, "att-fraction"));
-    const pillText = item.rate !== null ? `${item.rate}% · ${statusLabels[item.status]}` : statusLabels[item.status];
+    const statusLabel = tr(`att.status.${item.status}`);
+    const pillText = item.rate !== null ? `${item.rate}% · ${statusLabel}` : statusLabel;
     scoreBox.append(node("span", pillText, `att-rate-pill${statusClass ? ` ${statusClass}` : ""}`));
     head.append(metaRow, scoreBox);
     card.append(head);
@@ -1341,7 +1437,7 @@ function renderAttendanceProgress() {
       if (item.target?.targetPercent) {
         const tick = node("span", undefined, "att-bar-target-tick");
         tick.style.left = `${item.target.targetPercent}%`;
-        tick.title = `目标出勤率 ${item.target.targetPercent}%`;
+        tick.title = tr("att.targetTickTitle", { p: item.target.targetPercent });
         track.append(tick);
       }
       card.append(track);
@@ -1353,31 +1449,31 @@ function renderAttendanceProgress() {
     const breakdown = node("div", undefined, "att-breakdown-row");
     if (item.schedule.hasScheduleDates && item.schedule.elapsed > 0) {
       breakdown.append(
-        node("span", `Lecture ${item.lectureAttended} / ${item.schedule.lectureElapsed}`, "att-chip"),
-        node("span", `Tutorial/Lab ${item.tutorialAttended} / ${item.schedule.tutorialElapsed}`, "att-chip")
+        node("span", tr("att.lecRatio", { a: item.lectureAttended, e: item.schedule.lectureElapsed }), "att-chip"),
+        node("span", tr("att.tutRatio", { a: item.tutorialAttended, e: item.schedule.tutorialElapsed }), "att-chip")
       );
       if (item.schedule.totalPlanned !== null) {
-        breakdown.append(node("span", `学期进度 已上 ${item.schedule.elapsed} / 共 ${item.schedule.totalPlanned} 节`, "att-chip"));
+        breakdown.append(node("span", tr("att.termProgress", { e: item.schedule.elapsed, t: item.schedule.totalPlanned }), "att-chip"));
       }
     } else if (item.status === "upcoming") {
-      if (item.schedule.lecturePlanned !== null) breakdown.append(node("span", `Lecture 共 ${item.schedule.lecturePlanned} 节`, "att-chip"));
-      if (item.schedule.tutorialPlanned !== null) breakdown.append(node("span", `Tutorial/Lab 共 ${item.schedule.tutorialPlanned} 节`, "att-chip"));
-      if (item.schedule.firstDate) breakdown.append(node("span", `开课 ${item.schedule.firstDate}`, "att-chip"));
+      if (item.schedule.lecturePlanned !== null) breakdown.append(node("span", tr("att.lecTotal", { n: item.schedule.lecturePlanned }), "att-chip"));
+      if (item.schedule.tutorialPlanned !== null) breakdown.append(node("span", tr("att.tutTotal", { n: item.schedule.tutorialPlanned }), "att-chip"));
+      if (item.schedule.firstDate) breakdown.append(node("span", tr("att.startsOn", { date: item.schedule.firstDate }), "att-chip"));
     } else {
       breakdown.append(
-        node("span", `Lecture ${item.lectureAttended} 节`, "att-chip"),
-        node("span", `Tutorial/Lab ${item.tutorialAttended} 节`, "att-chip")
+        node("span", tr("att.lecCount", { n: item.lectureAttended }), "att-chip"),
+        node("span", tr("att.tutCount", { n: item.tutorialAttended }), "att-chip")
       );
       if (!item.schedule.hasSchedule) {
-        breakdown.append(node("span", "未匹配当前课表（仅展示 OLE 记录）", "meta-text"));
+        breakdown.append(node("span", tr("att.unmatchedSchedule"), "meta-text"));
       }
     }
     card.append(breakdown);
 
     if (item.missedSessions.length > 0) {
-      const preview = item.missedSessions.slice(0, 4).map(s => `${s.date} ${s.category === "lecture" ? "Lecture" : "Tutorial/Lab"}`).join("、");
-      const more = item.missedSessions.length > 4 ? ` 等 ${item.missedSessions.length} 节` : "";
-      card.append(node("div", `未匹配出勤记录 ${item.missedSessions.length} 节：${preview}${more}`, "att-missed-box"));
+      const preview = item.missedSessions.slice(0, 4).map(s => `${s.date} ${s.category === "lecture" ? "Lecture" : "Tutorial/Lab"}`).join(currentLang === "en" ? ", " : "、");
+      const more = item.missedSessions.length > 4 ? tr("att.missedMore", { n: item.missedSessions.length }) : "";
+      card.append(node("div", tr("att.missedSummary", { n: item.missedSessions.length, preview, more }), "att-missed-box"));
     }
 
     const isExpanded = expandedAttendanceKeys.has(item.key);
@@ -1389,7 +1485,7 @@ function renderAttendanceProgress() {
     const leftActions = node("div", undefined, "news-actions-left");
     const rightActions = node("div", undefined, "news-actions-right");
     if (item.records.length > 0) {
-      const expandBtn = node("button", isExpanded ? "收起明细" : `展开出勤明细 (${item.records.length})`, "btn-glass small");
+      const expandBtn = node("button", isExpanded ? tr("att.collapseRecords") : tr("att.expandRecords", { n: item.records.length }), "btn-glass small");
       expandBtn.type = "button";
       expandBtn.addEventListener("click", () => {
         if (expandedAttendanceKeys.has(item.key)) expandedAttendanceKeys.delete(item.key);
@@ -1398,15 +1494,15 @@ function renderAttendanceProgress() {
       });
       leftActions.append(expandBtn);
     } else if (item.status === "upcoming") {
-      leftActions.append(node("span", "开课并同步 OLE 后自动比对", "meta-text"));
+      leftActions.append(node("span", tr("att.upcomingNote"), "meta-text"));
     }
-    const progressLink = makeExternalLink("打开 OLE Progress ↗", item.progressUrl || item.courseUrl, "text-btn");
+    const progressLink = makeExternalLink(tr("att.openProgress"), item.progressUrl || item.courseUrl, "text-btn");
     if (progressLink) rightActions.append(progressLink);
     rightActions.append(
-      action(item.target ? `目标 ${item.target.targetPercent}%` : "设目标", () => openTargetDialog(item), "btn-glass small"),
-      action("归档", () => openArchivePickDialog(item), "btn-glass small"),
-      action("删除", async () => {
-        if (!confirm(`确定从考勤进度中删除“${item.courseDisplay}”吗？\n删除后同步 OLE 不会重新出现，且不会影响你的每周课表；误删可在「归档库 → 已移除」中恢复。`)) return;
+      action(item.target ? tr("att.targetBtn", { p: item.target.targetPercent }) : tr("att.setTarget"), () => openTargetDialog(item), "btn-glass small"),
+      action(tr("att.archive"), () => openArchivePickDialog(item), "btn-glass small"),
+      action(tr("common.delete"), async () => {
+        if (!confirm(tr("att.confirmDeleteCourse", { course: item.courseDisplay }))) return;
         const res = await send("MANAGE_ATTENDANCE_ARCHIVE", {
           action: "delete_course",
           courseKey: item.key,
@@ -1414,7 +1510,7 @@ function renderAttendanceProgress() {
         });
         data.assignments = res.store;
         renderAttendanceProgress();
-        toast("已从考勤进度中删除。");
+        toast(tr("att.deletedCourseToast"));
       }, "text-btn danger")
     );
     actions.append(leftActions, rightActions);
@@ -1434,10 +1530,10 @@ function render() {
   renderAttendanceProgress();
   const s = data.schedule.settings;
   $("#class-reminder-toggle").checked = Boolean(s.classReminderEnabled);
-  $("#class-reminder-label").textContent = s.classReminderEnabled ? "课前提醒已开" : "提醒已关";
+  $("#class-reminder-label").textContent = s.classReminderEnabled ? tr("hero.reminderOn") : tr("hero.reminderOff");
   $("#class-reminder-hint").textContent = s.classReminderEnabled
-    ? `上课前 ${s.classReminderLeadMinutes} 分钟发送系统提醒`
-    : "可在设置中调整提前提醒分钟数";
+    ? tr("hero.reminderHintOn", { min: s.classReminderLeadMinutes })
+    : tr("hero.reminderHintOff");
   if (!settingsDirty) {
     $("#time-zone").value = s.timeZone;
     $("#class-reminder-lead").value = s.classReminderLeadMinutes;
@@ -1448,7 +1544,7 @@ function render() {
 function refreshCountdowns() {
   const nodes = document.querySelectorAll("[data-ass-countdown-id]");
   if (!nodes.length) return;
-  const { items } = buildAssignmentViewList(data.assignments || emptyAssignmentsStore(), Date.now());
+  const { items } = buildAssignmentViewList(data.assignments || emptyAssignmentsStore(), Date.now(), currentLang);
   const byId = new Map(items.map(item => [item.id, item]));
   for (const el of nodes) {
     const item = byId.get(el.dataset.assCountdownId);
@@ -1463,7 +1559,7 @@ function openCourseDialog(course = null) {
   editCourseId = course?.id || null;
   $("#course-form").reset();
   $("#course-delete-btn").hidden = !course;
-  $("#course-dialog-title").textContent = course ? "编辑课程" : "添加课程";
+  $("#course-dialog-title").textContent = course ? tr("courseDialog.titleEdit") : tr("courseDialog.titleNew");
   $("#course-name").value = course?.name || "";
   $("#course-room").value = course?.room || "";
   $("#course-url").value = course?.url || "";
@@ -1482,7 +1578,7 @@ function openAssignmentDialog(item = null) {
   editAssignmentId = item?.id || null;
   editAssignmentCreatedAt = item?.createdAt || 0;
   $("#assignment-form").reset();
-  $("#assignment-dialog-title").textContent = item ? "编辑手动 DDL" : "手动添加 DDL";
+  $("#assignment-dialog-title").textContent = item ? tr("assDialog.titleEdit") : tr("assDialog.titleNew");
   $("#ass-title").value = item?.title || "";
   $("#ass-course").value = item?.courseCode || "";
   $("#ass-weight").value = item?.weight || "";
@@ -1536,9 +1632,9 @@ async function triggerAssignmentSync() {
   try {
     const store = await send("SYNC_ASSIGNMENTS");
     data.assignments = store;
-    if (store.lastSyncStatus === "ok") toast(store.lastSyncMessage || "OLE 作业与公告同步完成。");
-    else if (store.lastSyncStatus === "auth_required") toast(store.lastSyncMessage || "请先登录 OLE 后再同步。", true);
-    else toast(store.lastSyncMessage || "同步失败，请稍后重试。", true);
+    if (store.lastSyncStatus === "ok") toast(store.lastSyncMessage || tr("sync.doneToast"));
+    else if (store.lastSyncStatus === "auth_required") toast(store.lastSyncMessage || tr("sync.loginToast"), true);
+    else toast(store.lastSyncMessage || tr("sync.retryToast"), true);
   } finally {
     syncingAssignments = false;
     await refresh();
@@ -1564,16 +1660,12 @@ async function copyText(text) {
 }
 
 // Init weekday checkboxes
-for (const day of [1, 2, 3, 4, 5, 6, 0]) {
-  const label = node("label");
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.value = day;
-  label.append(input, node("span", WEEKDAYS[day]));
-  $("#course-days").append(label);
-}
+renderWeekdayInputs([]);
 
 // Event bindings
+document.querySelectorAll("#lang-switcher .lang-btn").forEach(btn => {
+  btn.addEventListener("click", () => setLanguage(btn.dataset.lang));
+});
 $("#open-settings-btn").addEventListener("click", () => openDrawer("settings"));
 $("#drawer-backdrop").addEventListener("click", closeDrawers);
 document.querySelectorAll(".close-drawer").forEach(btn => btn.addEventListener("click", closeDrawers));
@@ -1592,28 +1684,28 @@ $("#class-reminder-toggle").addEventListener("change", guarded(async event => {
   const cfg = structuredClone(data.schedule);
   cfg.settings.classReminderEnabled = event.currentTarget.checked;
   await saveSchedule(cfg);
-  toast(cfg.settings.classReminderEnabled ? "已开启课前系统通知提醒。" : "已关闭课前提醒。");
+  toast(cfg.settings.classReminderEnabled ? tr("hero.reminderOnToast") : tr("hero.reminderOffToast"));
 }));
 $("#ole-recheck").addEventListener("click", guarded(triggerOleCheck));
 $("#add-course").addEventListener("click", () => openCourseDialog());
 $("#clear-courses-btn").addEventListener("click", guarded(async () => {
   if (!data.schedule.courses.length) return;
-  if (!confirm(`确定清空全部 ${data.schedule.courses.length} 门课程吗？此操作不可撤销。`)) return;
+  if (!confirm(tr("sched.confirmClear", { n: data.schedule.courses.length }))) return;
   const cfg = structuredClone(data.schedule);
   cfg.courses = [];
   await saveSchedule(cfg);
-  toast("已清空全部课表课程。");
+  toast(tr("sched.clearedToast"));
 }));
 $("#course-delete-btn").addEventListener("click", guarded(async () => {
   if (!editCourseId) return;
   const target = data.schedule.courses.find(c => c.id === editCourseId);
   if (!target) { $("#course-dialog").close(); return; }
-  if (!confirm(`删除课程“${target.name}”？`)) return;
+  if (!confirm(tr("sched.confirmDeleteCourse", { name: target.name }))) return;
   const cfg = structuredClone(data.schedule);
   cfg.courses = cfg.courses.filter(c => c.id !== editCourseId);
   await saveSchedule(cfg);
   $("#course-dialog").close();
-  toast("已删除课程。");
+  toast(tr("sched.deletedCourseToast"));
 }));
 $("#empty-add-course").addEventListener("click", () => openCourseDialog());
 $("#sched-view-grid").addEventListener("click", () => setScheduleViewMode("grid"));
@@ -1630,7 +1722,7 @@ function updatePsConfirmState() {
   const count = document.querySelectorAll("#ps-preview-list input[type='checkbox']:checked").length;
   const btn = $("#ps-confirm-import-btn");
   btn.disabled = count === 0;
-  btn.textContent = count ? `确认导入选中课程（${count}）` : "确认导入选中课程";
+  btn.textContent = count ? tr("ps.confirmBtnCount", { n: count }) : tr("ps.confirmBtn");
 }
 function findExistingScheduleMatch(existingList, item) {
   const sortedDays = [...(item.days || [])].sort((a, b) => a - b).join(",");
@@ -1669,7 +1761,7 @@ function renderPsPreview(items, termTitle) {
   const list = $("#ps-preview-list");
   list.replaceChildren();
   wrap.hidden = psParsedItems.length === 0;
-  $("#ps-term-label").textContent = psTermTitle ? `${psTermTitle} · 共 ${psParsedItems.length} 节` : `共解析 ${psParsedItems.length} 节`;
+  $("#ps-term-label").textContent = psTermTitle ? tr("ps.termSummary", { term: psTermTitle, n: psParsedItems.length }) : tr("ps.parsedSummary", { n: psParsedItems.length });
   $("#ps-select-all").checked = psParsedItems.length > 0;
 
   const isReplace = $("#ps-import-mode").value === "replace";
@@ -1698,28 +1790,29 @@ function renderPsPreview(items, termTitle) {
     titleLine.append(badge, node("strong", item.section ? `${item.section}${item.component ? ` · ${item.component}` : ""}` : (item.component || "")));
 
     if (isReplace) {
-      titleLine.append(node("span", "新增", "ps-preview-tag is-new"));
+      titleLine.append(node("span", tr("ps.tagNew"), "ps-preview-tag is-new"));
     } else {
       const existing = findExistingScheduleMatch(currentList, item);
       if (!existing) {
-        titleLine.append(node("span", "新增", "ps-preview-tag is-new"));
+        titleLine.append(node("span", tr("ps.tagNew"), "ps-preview-tag is-new"));
       } else {
         const diff = needsScheduleBackfill(existing, item);
         if (diff.any) {
-          titleLine.append(node("span", diff.endTime ? "补全结束时间" : "补全教室/日期", "ps-preview-tag is-update"));
+          titleLine.append(node("span", diff.endTime ? tr("ps.tagUpdateTime") : tr("ps.tagUpdateMeta"), "ps-preview-tag is-update"));
         } else {
-          titleLine.append(node("span", "已存在", "ps-preview-tag is-same"));
+          titleLine.append(node("span", tr("ps.tagSame"), "ps-preview-tag is-same"));
         }
       }
     }
 
     const meta = node("div", undefined, "ps-preview-meta");
-    const dayStr = item.days.map(d => WEEKDAYS[d]).join(" / ");
+    const dayLabels = weekdays();
+    const dayStr = item.days.map(d => dayLabels[d]).join(" / ");
     const timeStr = item.endTime ? `${item.time} – ${item.endTime}` : item.time;
     meta.append(node("span", `${dayStr} ${timeStr}`, "ps-preview-time"));
-    if (item.room) meta.append(node("span", `教室：${item.room}`));
-    if (item.startDate || item.endDate) meta.append(node("span", `${item.startDate || "不限"} ~ ${item.endDate || "不限"}`));
-    if (item.segmentCount > 1) meta.append(node("span", `已合并 ${item.segmentCount} 段`));
+    if (item.room) meta.append(node("span", tr("ps.roomPrefix", { room: item.room })));
+    if (item.startDate || item.endDate) meta.append(node("span", `${item.startDate || tr("common.unlimited")} ~ ${item.endDate || tr("common.unlimited")}`));
+    if (item.segmentCount > 1) meta.append(node("span", tr("ps.mergedSegs", { n: item.segmentCount })));
 
     main.append(titleLine, meta);
     row.append(checkbox, main);
@@ -1731,24 +1824,24 @@ async function runPsScheduleFetch() {
   if (psFetching) return;
   psFetching = true;
   $("#ps-fetch-btn").disabled = true;
-  setPsImportStatus("idle", "正在读取 MyHKMU 课表…");
+  setPsImportStatus("idle", tr("ps.statusFetching"));
   try {
     const result = await send("FETCH_PS_SCHEDULE");
     if (result.status === "ok" && result.items?.length) {
       psAwaitingReturnFetch = false;
-      const sourceText = result.source === "tab" ? "已从当前打开的 MyHKMU 标签页读取" : "已从 MyHKMU 后台读取";
-      const termText = result.termTitle ? `（${result.termTitle}）` : "";
-      setPsImportStatus("ok", `${sourceText}${termText}：共识别 ${result.items.length} 节课程。`);
+      const sourceText = result.source === "tab" ? tr("ps.sourceTab") : tr("ps.sourceFetch");
+      const termText = result.termTitle ? ` (${result.termTitle})` : "";
+      setPsImportStatus("ok", tr("ps.fetchOk", { source: sourceText, term: termText, n: result.items.length }));
       renderPsPreview(result.items, result.termTitle);
     } else if (result.status === "ok") {
       psAwaitingReturnFetch = false;
-      setPsImportStatus("warn", "已读取到页面，但未找到已选（Enrolled）的课程记录。");
+      setPsImportStatus("warn", tr("ps.fetchEmpty"));
       renderPsPreview([], result.termTitle);
     } else if (["auth_required", "term_select", "weekly_view"].includes(result.status)) {
-      setPsImportStatus("warn", result.message || "请先打开 MyHKMU 课表 List View 页面。");
+      setPsImportStatus("warn", result.message || tr("ps.fetchHintFallback"));
       renderPsPreview([], "");
     } else {
-      setPsImportStatus("error", result.message || "读取 MyHKMU 课表失败。");
+      setPsImportStatus("error", result.message || tr("ps.fetchFailed"));
       renderPsPreview([], "");
     }
   } finally {
@@ -1773,17 +1866,15 @@ $("#ps-html-file").addEventListener("change", guarded(async event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  if (file.size > 8 * 1024 * 1024) throw new Error("HTML 文件不能超过 8 MB。");
+  if (file.size > 8 * 1024 * 1024) throw new Error(tr("ps.htmlTooLarge"));
   const parsed = parsePeopleSoftScheduleHtml(await file.text());
   if (parsed.kind !== "list") {
-    const msg = parsed.kind === "weekly"
-      ? "所选文件是 Weekly Calendar View，请另存 List View 页面后再导入。"
-      : "未能在文件中识别 MyHKMU List View 课表内容。";
+    const msg = parsed.kind === "weekly" ? tr("ps.htmlWeekly") : tr("ps.htmlUnknown");
     setPsImportStatus("warn", msg);
     renderPsPreview([], "");
     return;
   }
-  setPsImportStatus("ok", `已从本地文件解析 ${parsed.items.length} 节课程${parsed.termTitle ? `（${parsed.termTitle}）` : ""}。`);
+  setPsImportStatus("ok", tr("ps.htmlOk", { n: parsed.items.length, term: parsed.termTitle ? ` (${parsed.termTitle})` : "" }));
   renderPsPreview(parsed.items, parsed.termTitle);
 }));
 $("#ps-select-all").addEventListener("change", event => {
@@ -1795,9 +1886,9 @@ $("#ps-confirm-import-btn").addEventListener("click", guarded(async () => {
   const selected = [...document.querySelectorAll("#ps-preview-list input[type='checkbox']:checked")]
     .map(box => psParsedItems[Number(box.dataset.psIndex)])
     .filter(Boolean);
-  if (!selected.length) throw new Error("请至少勾选一节课程。");
+  if (!selected.length) throw new Error(tr("ps.selectOneErr"));
   const mode = $("#ps-import-mode").value;
-  if (mode === "replace" && data.schedule.courses.length && !confirm(`确定用选中的 ${selected.length} 节课程替换现有 ${data.schedule.courses.length} 门课程吗？`)) {
+  if (mode === "replace" && data.schedule.courses.length && !confirm(tr("ps.confirmReplace", { sel: selected.length, cur: data.schedule.courses.length }))) {
     return;
   }
   const oleCourses = data.assignments?.courses || [];
@@ -1846,11 +1937,15 @@ $("#ps-confirm-import-btn").addEventListener("click", guarded(async () => {
   await saveSchedule(cfg);
   $("#ps-import-dialog").close();
   if (added === 0 && updated > 0) {
-    toast(`已为 ${updated} 节课程自动补全结束时间/教室${skipped ? `，另有 ${skipped} 节已是最新` : ""}。`);
+    toast(tr("ps.importUpdatedOnly", { u: updated, skipPart: skipped ? tr("ps.importSkipMore", { s: skipped }) : "" }));
   } else if (added === 0 && updated === 0) {
-    toast(`所选 ${skipped} 节课程均已是最新，无需重复导入。`);
+    toast(tr("ps.importAllSame", { s: skipped }));
   } else {
-    toast(`已导入 ${added} 节课程${updated ? `，补全 ${updated} 节结束时间/教室` : ""}${skipped ? `，跳过已存在 ${skipped} 节` : ""}。`);
+    toast(tr("ps.importMixed", {
+      a: added,
+      uPart: updated ? tr("ps.importUPart", { u: updated }) : "",
+      sPart: skipped ? tr("ps.importSPart", { s: skipped }) : ""
+    }));
   }
 }));
 $("#course-form").addEventListener("submit", guarded(async event => {
@@ -1878,7 +1973,7 @@ $("#course-form").addEventListener("submit", guarded(async event => {
   else cfg.courses[index] = course;
   await saveSchedule(cfg);
   $("#course-dialog").close();
-  toast(editCourseId ? "课程已更新。" : "课程已添加。");
+  toast(editCourseId ? tr("sched.updatedToast") : tr("sched.addedToast"));
 }));
 
 $("#settings-form").addEventListener("input", () => { settingsDirty = true; });
@@ -1892,7 +1987,7 @@ $("#settings-form").addEventListener("submit", guarded(async event => {
   };
   await saveSchedule(cfg);
   settingsDirty = false;
-  toast("设置已保存。");
+  toast(tr("settings.savedToast"));
 }));
 
 $("#tab-btn-assignments").addEventListener("click", () => setWorkspaceTab("assignments"));
@@ -1904,13 +1999,13 @@ $("#att-open-archive-btn").addEventListener("click", () => { openDrawer("archive
 const createDrawerFolder = guarded(async () => {
   const input = $("#att-drawer-new-folder-name");
   const name = input.value.trim();
-  if (!name) throw new Error("请输入归档夹名称。");
+  if (!name) throw new Error(tr("archive.enterFolderNameErr"));
   const res = await send("MANAGE_ATTENDANCE_ARCHIVE", { action: "create_folder", name });
   input.value = "";
   archiveDrawerTab = res.folder.id;
   data.assignments = res.store;
   renderAttendanceProgress();
-  toast(`已新建归档夹“${res.folder.name}”。`);
+  toast(tr("archive.createdToast", { name: res.folder.name }));
 });
 $("#att-drawer-create-folder-btn").addEventListener("click", createDrawerFolder);
 $("#att-drawer-new-folder-name").addEventListener("keydown", event => {
@@ -1919,36 +2014,36 @@ $("#att-drawer-new-folder-name").addEventListener("keydown", event => {
 $("#att-rename-folder-btn").addEventListener("click", guarded(async () => {
   const folder = (data.assignments?.attendanceArchive?.folders || []).find(f => f.id === archiveDrawerTab);
   if (!folder) return;
-  const nextName = prompt("输入新的归档夹名称：", folder.name);
+  const nextName = prompt(tr("archive.renamePrompt"), folder.name);
   if (nextName === null) return;
   const trimmed = nextName.trim();
   if (!trimmed || trimmed === folder.name) return;
   const res = await send("MANAGE_ATTENDANCE_ARCHIVE", { action: "rename_folder", folderId: folder.id, name: trimmed });
   data.assignments = res.store;
   renderAttendanceProgress();
-  toast(`已重命名为“${res.folder.name}”。`);
+  toast(tr("archive.renamedToast", { name: res.folder.name }));
 }));
 $("#att-delete-folder-btn").addEventListener("click", guarded(async () => {
   const folder = (data.assignments?.attendanceArchive?.folders || []).find(f => f.id === archiveDrawerTab);
   if (!folder) return;
-  if (!confirm(`确定删除归档夹“${folder.name}”吗？\n夹内课程不会被删除，将自动退回到考勤主列表。`)) return;
+  if (!confirm(tr("archive.confirmDeleteFolder", { name: folder.name }))) return;
   const res = await send("MANAGE_ATTENDANCE_ARCHIVE", { action: "delete_folder", folderId: folder.id });
   archiveDrawerTab = "all";
   data.assignments = res.store;
   renderAttendanceProgress();
-  toast(`已删除归档夹“${folder.name}”。`);
+  toast(tr("archive.deletedFolderToast", { name: folder.name }));
 }));
 const createPickFolder = guarded(async () => {
   const input = $("#att-pick-new-folder-name");
   const name = input.value.trim();
-  if (!name) throw new Error("请输入归档夹名称。");
+  if (!name) throw new Error(tr("archive.enterFolderNameErr"));
   const res = await send("MANAGE_ATTENDANCE_ARCHIVE", { action: "create_folder", name });
   input.value = "";
   archivePickSelectedFolderId = res.folder.id;
   data.assignments = res.store;
   renderAttendanceProgress();
   renderArchivePickList();
-  toast(`已新建归档夹“${res.folder.name}”。`);
+  toast(tr("archive.createdToast", { name: res.folder.name }));
 });
 $("#att-pick-create-folder-btn").addEventListener("click", createPickFolder);
 $("#att-pick-new-folder-name").addEventListener("keydown", event => {
@@ -1961,12 +2056,12 @@ $("#att-pick-unarchive-btn").addEventListener("click", guarded(async () => {
   data.assignments = res.store;
   $("#att-archive-pick-dialog").close();
   renderAttendanceProgress();
-  toast(`已将“${target.courseDisplay}”移回考勤主列表。`);
+  toast(tr("archive.unarchivedToast", { course: target.courseDisplay }));
 }));
 $("#att-archive-pick-form").addEventListener("submit", guarded(async event => {
   event.preventDefault();
   if (!archivePickTarget) return;
-  if (!archivePickSelectedFolderId) throw new Error("请先选择或新建一个归档文件夹。");
+  if (!archivePickSelectedFolderId) throw new Error(tr("archive.selectFolderErr"));
   const target = archivePickTarget;
   const folder = (data.assignments?.attendanceArchive?.folders || []).find(f => f.id === archivePickSelectedFolderId);
   const res = await send("MANAGE_ATTENDANCE_ARCHIVE", {
@@ -1978,7 +2073,7 @@ $("#att-archive-pick-form").addEventListener("submit", guarded(async event => {
   data.assignments = res.store;
   $("#att-archive-pick-dialog").close();
   renderAttendanceProgress();
-  toast(`已归档到“${folder?.name || "归档夹"}”。`);
+  toast(tr("archive.archivedToast", { name: folder?.name || tr("archive.defaultFolderName") }));
 }));
 $("#att-target-percent").addEventListener("input", updateTargetLivePreview);
 $("#att-target-total-override").addEventListener("input", updateTargetLivePreview);
@@ -1989,7 +2084,7 @@ $("#att-target-clear-btn").addEventListener("click", guarded(async () => {
   data.assignments = res.store;
   $("#att-target-dialog").close();
   renderAttendanceProgress();
-  toast(`已清除“${target.courseDisplay}”的出勤目标。`);
+  toast(tr("target.clearedToast", { course: target.courseDisplay }));
 }));
 $("#att-target-form").addEventListener("submit", guarded(async event => {
   event.preventDefault();
@@ -2005,7 +2100,7 @@ $("#att-target-form").addEventListener("submit", guarded(async event => {
   data.assignments = res.store;
   $("#att-target-dialog").close();
   renderAttendanceProgress();
-  toast(`已保存“${target.courseDisplay}”目标出勤率 ${pct}%。`);
+  toast(tr("target.savedToast", { course: target.courseDisplay, p: pct }));
 }));
 $("#news-empty-sync").addEventListener("click", guarded(triggerAssignmentSync));
 $("#news-course-filter").addEventListener("change", event => { newsCourseFilter = event.currentTarget.value; renderCourseNews(); });
@@ -2015,7 +2110,7 @@ $("#news-mark-all-read-btn").addEventListener("click", guarded(async () => {
   unreadSessionKeepIds.clear();
   data.assignments = updated;
   renderCourseNews();
-  toast("已将全部公告标记为已读。");
+  toast(tr("news.allReadToast"));
 }));
 $("#ass-sync-btn").addEventListener("click", guarded(triggerAssignmentSync));
 $("#ass-empty-sync").addEventListener("click", guarded(triggerAssignmentSync));
@@ -2024,11 +2119,11 @@ $("#ass-empty-add").addEventListener("click", () => openAssignmentDialog());
 $("#ass-settings-btn").addEventListener("click", openAssignmentSettings);
 $("#ass-test-notify-btn").addEventListener("click", guarded(async () => {
   await send("TEST_NOTIFICATION");
-  toast("已发送测试通知，请查看系统右下角弹窗。");
+  toast(tr("pulse.testSentToast"));
 }));
 $("#ass-dialog-test-notify").addEventListener("click", guarded(async () => {
   await send("TEST_NOTIFICATION");
-  toast("已发送测试通知，请查看系统右下角弹窗。");
+  toast(tr("pulse.testSentToast"));
 }));
 $("#ass-notify-enabled").addEventListener("change", updateNotifyOptionsState);
 $("#ass-course-filter").addEventListener("change", event => { assCourseFilter = event.currentTarget.value; renderAssignments(); });
@@ -2053,7 +2148,7 @@ $("#assignment-form").addEventListener("submit", guarded(async event => {
   };
   await command("SAVE_MANUAL_ASSIGNMENT", { item });
   $("#assignment-dialog").close();
-  toast(editAssignmentId ? "手动 DDL 已更新。" : "手动 DDL 已添加。");
+  toast(editAssignmentId ? tr("ass.updatedToast") : tr("ass.addedToast"));
 }));
 $("#assignment-settings-form").addEventListener("submit", guarded(async event => {
   event.preventDefault();
@@ -2072,15 +2167,15 @@ $("#assignment-settings-form").addEventListener("submit", guarded(async event =>
   });
   $("#assignment-settings-dialog").close();
   await refresh();
-  toast("同步与提醒设置已保存。");
+  toast(tr("assSettings.savedToast"));
 }));
 
-$("#shortcut-url").value = currentDashboardUrl() || "请通过扩展图标打开面板后获取地址";
+$("#shortcut-url").value = currentDashboardUrl() || tr("shortcut.urlFallback");
 $("#copy-dashboard-url").addEventListener("click", guarded(async () => {
   const url = currentDashboardUrl();
-  if (!url) throw new Error("请先加载扩展并通过扩展图标打开面板。");
+  if (!url) throw new Error(tr("shortcut.needExtensionErr"));
   await copyText(url);
-  toast("已复制面板地址。");
+  toast(tr("shortcut.copiedUrlToast"));
 }));
 
 $("#export-config").addEventListener("click", () => {
@@ -2097,14 +2192,14 @@ $("#import-file").addEventListener("change", guarded(async event => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  if (file.size > 2 * 1024 * 1024) throw new Error("配置文件不能超过 2 MB。");
+  if (file.size > 2 * 1024 * 1024) throw new Error(tr("data.fileTooLarge"));
   let parsed;
-  try { parsed = JSON.parse(await file.text()); } catch { throw new Error("JSON 文件格式错误。"); }
-  const cfg = validateScheduleConfig(parsed.schedule || parsed);
-  if (!confirm(`替换当前课表为 ${cfg.courses.length} 门课程？`)) return;
+  try { parsed = JSON.parse(await file.text()); } catch { throw new Error(tr("data.badJson")); }
+  const cfg = validateScheduleConfig(parsed.schedule || parsed, currentLang);
+  if (!confirm(tr("data.confirmImport", { n: cfg.courses.length }))) return;
   settingsDirty = false;
   await saveSchedule(cfg, "IMPORT_SCHEDULE");
-  toast("课表已导入。");
+  toast(tr("data.importedToast"));
 }));
 
 // Bootstrap
@@ -2120,7 +2215,7 @@ window.addEventListener("focus", () => {
     })
     .catch(e => toast(e.message, true));
 });
-applyTheme(getThemePref());
+setLanguage(currentLang, false);
 if (globalThis.chrome?.runtime?.id) {
   chrome.storage.onChanged.addListener(() => {
     clearTimeout(refreshTimer);

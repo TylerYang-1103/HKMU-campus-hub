@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Campus Hub · 校园面板",
-  "version": "1.0.0",
-  "description": "本地校园学习控制面板：同步 HKMU OLE 作业、公告与考勤进度，管理每周课表与出勤目标规划。",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
+  "version": "1.0.1",
+  "description": "__MSG_extDescription__",
   "minimum_chrome_version": "120",
   "permissions": ["storage", "alarms", "notifications", "scripting"],
   "host_permissions": ["https://iole.hkmu.edu.hk/*", "https://iattend.hkmu.edu.hk/*", "https://vis90prd.hkmu.edu.hk/*", "https://vip91prd.hkmu.edu.hk/*"],
@@ -13,7 +14,7 @@
     "128": "icons/icon-128.png"
   },
   "action": {
-    "default_title": "打开校园面板",
+    "default_title": "__MSG_actionTitle__",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

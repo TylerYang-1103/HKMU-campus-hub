@@ -1,4 +1,5 @@
 import { httpUrl, isDate, zonedEpoch } from "./time.js";
+import { t } from "./i18n.js";
 
 export const ASSIGNMENTS_KEY = "campusHubAssignments";
 export const ASSIGNMENT_SETTINGS_KEY = "campusHubAssignmentSettings";
@@ -396,21 +397,21 @@ export function mergeOleAssignments(tmaItems = [], courseFtMap = {}, courses = [
   return merged;
 }
 
-export function validateManualAssignment(input, timeZone = "Asia/Hong_Kong") {
-  if (!input || typeof input !== "object") throw new Error("作业内容无效。");
+export function validateManualAssignment(input, timeZone = "Asia/Hong_Kong", lang = "zh-CN") {
+  if (!input || typeof input !== "object") throw new Error(t("err.invalidAssContent", {}, lang));
   const title = typeof input.title === "string" ? input.title.trim() : "";
-  if (!title || title.length > 120) throw new Error("作业标题须为 1–120 个字符。");
+  if (!title || title.length > 120) throw new Error(t("err.invalidAssTitle", {}, lang));
   const courseCode = typeof input.courseCode === "string" ? input.courseCode.trim() : "";
-  if (courseCode.length > 30) throw new Error("课程代码不能超过 30 个字符。");
+  if (courseCode.length > 30) throw new Error(t("err.invalidAssCourse", {}, lang));
   const weight = typeof input.weight === "string" ? input.weight.trim() : "";
-  if (weight.length > 20) throw new Error("成绩占比不能超过 20 个字符。");
+  if (weight.length > 20) throw new Error(t("err.invalidAssWeight", {}, lang));
   const note = typeof input.note === "string" ? input.note.trim() : "";
-  if (note.length > 300) throw new Error("备注不能超过 300 个字符。");
+  if (note.length > 300) throw new Error(t("err.invalidAssNote", {}, lang));
   const rawUrl = typeof input.url === "string" ? input.url.trim() : "";
   let url = "";
   if (rawUrl) {
     url = httpUrl(rawUrl) || "";
-    if (!url) throw new Error("链接须为有效的 http/https 地址。");
+    if (!url) throw new Error(t("err.invalidAssUrl", {}, lang));
   }
   const rawDate = typeof input.dueDate === "string" ? input.dueDate.trim() : "";
   const rawTime = typeof input.dueTime === "string" ? input.dueTime.trim() : "";
@@ -420,10 +421,10 @@ export function validateManualAssignment(input, timeZone = "Asia/Hong_Kong") {
   let hasTime = false;
   let dueDateText = "";
   if (rawDate) {
-    if (!isDate(rawDate)) throw new Error("截止日期格式须为 YYYY-MM-DD。");
+    if (!isDate(rawDate)) throw new Error(t("err.invalidAssDueDate", {}, lang));
     dueDate = rawDate;
     if (rawTime) {
-      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime)) throw new Error("截止时间格式须为 HH:MM。");
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(rawTime)) throw new Error(t("err.invalidAssDueTime", {}, lang));
       dueTime = rawTime;
       hasTime = true;
       dueDateText = `${dueDate} ${dueTime}`;
@@ -442,8 +443,8 @@ export function validateManualAssignment(input, timeZone = "Asia/Hong_Kong") {
     id,
     source: "manual",
     courseCode,
-    courseDisplay: courseCode || "自定义",
-    courseName: courseCode || "手动添加",
+    courseDisplay: courseCode || t("common.custom", {}, lang),
+    courseName: courseCode || t("common.manualAdded", {}, lang),
     termCode: "",
     title,
     type: "Manual",
@@ -462,21 +463,21 @@ export function validateManualAssignment(input, timeZone = "Asia/Hong_Kong") {
   };
 }
 
-export function validateAssignmentSettings(input) {
-  if (!input || typeof input !== "object") throw new Error("作业同步设置无效。");
+export function validateAssignmentSettings(input, lang = "zh-CN") {
+  if (!input || typeof input !== "object") throw new Error(t("err.invalidAssSettings", {}, lang));
   const hours = Number(input.autoSyncIntervalHours);
   if (!Number.isInteger(hours) || hours < 1 || hours > 24) {
-    throw new Error("自动同步间隔须为 1–24 小时之间的整数。");
+    throw new Error(t("err.invalidSyncHours", {}, lang));
   }
   let notifyLeadHours = [72, 24, 3];
   if (input.notifyLeadHours !== undefined) {
     if (!Array.isArray(input.notifyLeadHours) || input.notifyLeadHours.length > 8) {
-      throw new Error("提醒提前时间列表无效。");
+      throw new Error(t("err.invalidNotifyList", {}, lang));
     }
     const normalized = input.notifyLeadHours.map(value => {
       const n = Number(value);
       if (!Number.isInteger(n) || n < 1 || n > 720) {
-        throw new Error("每个提醒提前时间须为 1–720 小时之间的整数。");
+        throw new Error(t("err.invalidNotifyHour", {}, lang));
       }
       return n;
     });
@@ -494,25 +495,25 @@ export function validateAssignmentSettings(input) {
   };
 }
 
-function formatCountdown(dueAt, now, done, submitted) {
-  if (done) return submitted ? "已提交" : "已完成";
-  if (dueAt === null || !Number.isFinite(dueAt)) return "无截止时间";
+function formatCountdown(dueAt, now, done, submitted, lang = "zh-CN") {
+  if (done) return submitted ? t("ass.countdown.submitted", {}, lang) : t("ass.countdown.done", {}, lang);
+  if (dueAt === null || !Number.isFinite(dueAt)) return t("ass.countdown.noDate", {}, lang);
   const diff = dueAt - now;
   if (diff < 0) {
     const absMinutes = Math.max(1, Math.floor(Math.abs(diff) / 60000));
-    if (absMinutes < 60) return `已逾期 ${absMinutes} 分钟`;
+    if (absMinutes < 60) return t("ass.countdown.overdueMin", { n: absMinutes }, lang);
     const absHours = Math.floor(absMinutes / 60);
-    if (absHours < 48) return `已逾期 ${absHours} 小时`;
-    return `已逾期 ${Math.floor(absHours / 24)} 天`;
+    if (absHours < 48) return t("ass.countdown.overdueHour", { n: absHours }, lang);
+    return t("ass.countdown.overdueDay", { n: Math.floor(absHours / 24) }, lang);
   }
   const minutes = Math.max(1, Math.ceil(diff / 60000));
-  if (minutes < 60) return `剩余 ${minutes} 分钟`;
+  if (minutes < 60) return t("ass.countdown.leftMin", { n: minutes }, lang);
   const hours = Math.floor(minutes / 60);
-  if (hours < 48) return `剩余 ${hours} 小时`;
-  return `剩余 ${Math.ceil(hours / 24)} 天`;
+  if (hours < 48) return t("ass.countdown.leftHour", { n: hours }, lang);
+  return t("ass.countdown.leftDay", { n: Math.ceil(hours / 24) }, lang);
 }
 
-export function buildAssignmentViewList(store, now = Date.now()) {
+export function buildAssignmentViewList(store, now = Date.now(), lang = "zh-CN") {
   const safeStore = store || emptyAssignmentsStore();
   const overrides = safeStore.overrides && typeof safeStore.overrides === "object" ? safeStore.overrides : {};
   const combined = [
@@ -548,7 +549,7 @@ export function buildAssignmentViewList(store, now = Date.now()) {
       hidden,
       note,
       urgency,
-      countdownText: formatCountdown(dueAt, now, done, submitted)
+      countdownText: formatCountdown(dueAt, now, done, submitted, lang)
     };
   });
 
@@ -593,9 +594,9 @@ export function buildAssignmentViewList(store, now = Date.now()) {
   };
 }
 
-export function findDueNotifications(store, settings, now = Date.now()) {
+export function findDueNotifications(store, settings, now = Date.now(), lang = "zh-CN") {
   if (!settings?.notifyEnabled) return [];
-  const { items } = buildAssignmentViewList(store, now);
+  const { items } = buildAssignmentViewList(store, now, lang);
   const notifiedKeys = store?.notifiedKeys && typeof store.notifiedKeys === "object" ? store.notifiedKeys : {};
   const leadHoursAsc = [...new Set(Array.isArray(settings.notifyLeadHours) ? settings.notifyLeadHours : [])]
     .filter(h => Number.isInteger(h) && h >= 1 && h <= 720)
@@ -604,7 +605,7 @@ export function findDueNotifications(store, settings, now = Date.now()) {
 
   for (const item of items) {
     if (item.done || item.hidden || item.dueAt === null) continue;
-    const courseLabel = item.courseDisplay || "自定义";
+    const courseLabel = item.courseDisplay || t("common.custom", {}, lang);
     if (item.dueAt < now) {
       if (settings.notifyOverdue === false) continue;
       if (now - item.dueAt > 48 * 3600_000) continue;
@@ -615,8 +616,8 @@ export function findDueNotifications(store, settings, now = Date.now()) {
         markKeys: [key, ...leadHoursAsc.map(h => `${item.id}|h:${h}`)],
         item,
         threshold: "overdue",
-        title: `作业已逾期：${courseLabel}`,
-        message: `${item.title}（${item.countdownText}）`
+        title: t("ass.notify.overdueTitle", { course: courseLabel }, lang),
+        message: t("ass.notify.overdueMsg", { title: item.title, countdown: item.countdownText }, lang)
       });
       continue;
     }
@@ -627,14 +628,16 @@ export function findDueNotifications(store, settings, now = Date.now()) {
     const key = `${item.id}|h:${matched}`;
     if (notifiedKeys[key]) continue;
     const markKeys = leadHoursAsc.filter(h => h >= matched).map(h => `${item.id}|h:${h}`);
-    const label = matched >= 24 && matched % 24 === 0 ? `${matched / 24} 天内截止` : `${matched} 小时内截止`;
+    const label = matched >= 24 && matched % 24 === 0
+      ? t("ass.notify.labelDays", { n: matched / 24 }, lang)
+      : t("ass.notify.labelHours", { n: matched }, lang);
     results.push({
       key,
       markKeys,
       item,
       threshold: `h:${matched}`,
-      title: `DDL 提醒（${label}）：${courseLabel}`,
-      message: `${item.title} · ${item.countdownText}`
+      title: t("ass.notify.dueTitle", { label, course: courseLabel }, lang),
+      message: t("ass.notify.dueMsg", { title: item.title, countdown: item.countdownText }, lang)
     });
   }
   return results;
@@ -731,17 +734,17 @@ export function stripHtmlToParagraphs(rawHtml) {
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-export function detectNewsHighlights(title = "", bodyText = "") {
+export function detectNewsHighlights(title = "", bodyText = "", lang = "zh-CN") {
   const hay = `${title || ""}\n${bodyText || ""}`;
   const tags = [];
   if (/\b(test|quiz|mid-?term|midterm|final\s*exam|exam(ination)?|assessment\s*scope|revision|mock\s*test)\b|测验|期中|期末|考试|考核范围/i.test(hay)) {
-    tags.push({ type: "exam", label: "考试 / Test" });
+    tags.push({ type: "exam", label: t("news.tag.exam", {}, lang) });
   }
   if (/\b(make-?up|makeup|reschedul|cancel(l?ed)?|venue|room\s*change|playback|recording)\b|补课|调课|停课|回放/i.test(hay)) {
-    tags.push({ type: "schedule", label: "变动 / 回放" });
+    tags.push({ type: "schedule", label: t("news.tag.schedule", {}, lang) });
   }
   if (/\b(deadline|due\s*date|extension|extended|submission|logbook|assignment|tma|project)\b|截止|延期|提交/i.test(hay)) {
-    tags.push({ type: "deadline", label: "作业 / DDL" });
+    tags.push({ type: "deadline", label: t("news.tag.deadline", {}, lang) });
   }
   return tags;
 }
@@ -1008,7 +1011,7 @@ export const COURSE_PALETTE_HUES = [205, 262, 34, 344, 164, 188, 232, 92, 312, 1
 
 export function normalizeCourseColorKey(courseCode) {
   const normalized = String(courseCode || "").toUpperCase().replace(/\s+/g, "").trim();
-  if (!normalized || normalized === "自定义") return "";
+  if (!normalized || normalized === "自定义" || normalized === "自訂" || normalized === "CUSTOM") return "";
   return normalized;
 }
 

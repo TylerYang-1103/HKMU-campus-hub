@@ -38,6 +38,7 @@ import {
   sanitizeAttendanceSnapshot,
   validateAttendanceTargetInput
 } from "./attendance-progress.js";
+import { LANG_KEY, normalizeLang, t } from "./i18n.js";
 
 const OLE_SESSION_KEY = "campusHubOleSession";
 const ASSIGNMENTS_SYNC_ALARM = "campus-hub-assignments-sync";
@@ -62,6 +63,15 @@ function fire(fn) {
   void serial(fn).catch(console.error);
 }
 
+async function readLang() {
+  const raw = (await chrome.storage.local.get(LANG_KEY))[LANG_KEY];
+  return normalizeLang(raw || "zh-CN");
+}
+async function saveLang(lang) {
+  const normalized = normalizeLang(lang);
+  await chrome.storage.local.set({ [LANG_KEY]: normalized });
+  return normalized;
+}
 async function readSchedule() {
   const raw = (await chrome.storage.local.get(SCHEDULE_KEY))[SCHEDULE_KEY];
   const base = emptyScheduleConfig();
@@ -162,7 +172,7 @@ function isAuthRedirect(url) {
   }
 }
 
-async function fetchTextWithTimeout(url, timeoutMs) {
+async function fetchTextWithTimeout(url, timeoutMs, lang = "zh-CN") {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -175,7 +185,7 @@ async function fetchTextWithTimeout(url, timeoutMs) {
     }
     return { authRequired: false, status: res.status, text };
   } catch (error) {
-    const message = error?.name === "AbortError" ? "请求超时" : (error?.message || "网络请求失败");
+    const message = error?.name === "AbortError" ? t("ps.timeout", {}, lang) : (error?.message || t("err.netFetchFailed", {}, lang));
     return { authRequired: false, status: 0, text: "", error: message };
   } finally {
     clearTimeout(timer);
@@ -183,26 +193,28 @@ async function fetchTextWithTimeout(url, timeoutMs) {
 }
 
 async function fetchJsonWithTimeout(url, timeoutMs) {
-  const result = await fetchTextWithTimeout(url, timeoutMs);
-  if (result.authRequired) return { authRequired: true, error: "需要登录 OLE" };
+  const lang = await readLang();
+  const result = await fetchTextWithTimeout(url, timeoutMs, lang);
+  if (result.authRequired) return { authRequired: true, error: t("err.needOleLogin", {}, lang) };
   if (result.error) return { authRequired: false, error: result.error };
   try {
     return { authRequired: false, data: JSON.parse(result.text) };
   } catch {
-    return { authRequired: true, error: "OLE 返回了非 JSON 内容（可能会话已过期）" };
+    return { authRequired: true, error: t("err.nonJsonOle", {}, lang) };
   }
 }
 
 async function checkOleSession() {
+  const lang = await readLang();
   const userRes = await fetchJsonWithTimeout(`${OLE_ORIGIN}/ismart/myole.nsf/UserInfo?OpenPage&ran=${Math.random()}`, 10_000);
   const now = Date.now();
   let session;
   if (userRes.authRequired || (userRes.data && (!userRes.data.user_id || userRes.data.user_id === "Anonymous"))) {
-    session = { status: "login_required", checkedAt: now, detail: "请先在浏览器中登录 HKMU OLE。" };
+    session = { status: "login_required", checkedAt: now, detail: t("ole.sessionLoginRequired", {}, lang) };
   } else if (userRes.error) {
     session = { status: "error", checkedAt: now, detail: userRes.error };
   } else {
-    session = { status: "authenticated", checkedAt: now, detail: "当前 OLE 会话可用。" };
+    session = { status: "authenticated", checkedAt: now, detail: t("ole.sessionAvailable", {}, lang) };
   }
   await saveOleSession(session);
   return session;
@@ -324,6 +336,7 @@ async function fetchCourseNewsDetails(courses, timeZone) {
 }
 
 async function syncOleAssignments() {
+  const lang = await readLang();
   const schedule = await readSchedule();
   const timeZone = schedule.settings.timeZone || "Asia/Hong_Kong";
   const store = await readAssignmentsStore();
@@ -332,11 +345,11 @@ async function syncOleAssignments() {
   const userRes = await fetchJsonWithTimeout(`${OLE_ORIGIN}/ismart/myole.nsf/UserInfo?OpenPage&ran=${Math.random()}`, FETCH_TIMEOUT_MS);
   const userId = userRes.data?.user_id;
   if (userRes.authRequired || (userRes.data && (!userId || userId === "Anonymous"))) {
-    await saveOleSession({ status: "login_required", checkedAt: Date.now(), detail: "OLE 会话未登录或已过期。" });
+    await saveOleSession({ status: "login_required", checkedAt: Date.now(), detail: t("ole.sessionLoginOrExpired", {}, lang) });
     const failed = {
       ...store,
       lastSyncStatus: "auth_required",
-      lastSyncMessage: "OLE 会话未登录或已过期，请先打开 OLE 登录后再同步。"
+      lastSyncMessage: t("sync.authRequiredMsg", {}, lang)
     };
     await saveAssignmentsStore(failed);
     return failed;
@@ -346,7 +359,7 @@ async function syncOleAssignments() {
     const failed = {
       ...store,
       lastSyncStatus: "error",
-      lastSyncMessage: `同步 OLE 作业失败：${userRes.error}`
+      lastSyncMessage: t("sync.failedMsg", { err: userRes.error }, lang)
     };
     await saveAssignmentsStore(failed);
     return failed;
@@ -361,21 +374,21 @@ async function syncOleAssignments() {
   ]);
 
   if (coursesRes.authRequired || tmaRes.authRequired) {
-    await saveOleSession({ status: "login_required", checkedAt: Date.now(), detail: "OLE 会话已过期。" });
+    await saveOleSession({ status: "login_required", checkedAt: Date.now(), detail: t("ole.sessionExpired", {}, lang) });
     const failed = {
       ...store,
       lastSyncStatus: "auth_required",
-      lastSyncMessage: "OLE 会话未登录或已过期，请先打开 OLE 登录后再同步。"
+      lastSyncMessage: t("sync.authRequiredMsg", {}, lang)
     };
     await saveAssignmentsStore(failed);
     return failed;
   }
   if (coursesRes.error || tmaRes.error) {
-    const errText = coursesRes.error || tmaRes.error || "读取 OLE 作业失败";
+    const errText = coursesRes.error || tmaRes.error || t("sync.readFailed", {}, lang);
     const failed = {
       ...store,
       lastSyncStatus: "error",
-      lastSyncMessage: `同步 OLE 作业失败：${errText}`
+      lastSyncMessage: t("sync.failedMsg", { err: errText }, lang)
     };
     await saveAssignmentsStore(failed);
     return failed;
@@ -432,7 +445,11 @@ async function syncOleAssignments() {
     .reduce((sum, entry) => sum + (Array.isArray(entry?.records) ? entry.records.length : 0), 0);
   const now = Date.now();
   const detailNote = settings.enrichCourseDetails
-    ? `（详情补全 ${enrichedCourses}/${courses.filter(c => c.ftMainUrl).length}${failedCourses ? `，${failedCourses} 门失败` : ""}）`
+    ? t("sync.detailNote", {
+      enriched: enrichedCourses,
+      total: courses.filter(c => c.ftMainUrl).length,
+      failed: failedCourses ? t("sync.failedNote", { n: failedCourses }, lang) : ""
+    }, lang)
     : "";
 
   const updated = {
@@ -445,10 +462,16 @@ async function syncOleAssignments() {
     readNewsIds: pruneReadNewsIds(store.readNewsIds, now),
     lastSyncAt: now,
     lastSyncStatus: "ok",
-    lastSyncMessage: `已同步 ${courses.length} 门课程、${oleItems.length} 条作业、${courseNews.length} 条公告、${totalAttendanceRecords} 条考勤${detailNote}`,
+    lastSyncMessage: t("sync.summary", {
+      courses: courses.length,
+      ole: oleItems.length,
+      news: courseNews.length,
+      att: totalAttendanceRecords,
+      detail: detailNote
+    }, lang),
     syncStats: { courseCount: courses.length, totalOle: oleItems.length, totalNews: courseNews.length, totalAttendanceRecords, enrichedCourses, failedCourses }
   };
-  await saveOleSession({ status: "authenticated", checkedAt: Date.now(), detail: "当前 OLE 会话可用。" });
+  await saveOleSession({ status: "authenticated", checkedAt: Date.now(), detail: t("ole.sessionAvailable", {}, lang) });
   await saveAssignmentsStore(updated);
   try {
     await checkAndDeliverAssignmentNotifications();
@@ -460,13 +483,14 @@ async function syncOleAssignments() {
 
 async function checkAndDeliverAssignmentNotifications() {
   if (!chrome.notifications?.create) return { sent: 0 };
+  const lang = await readLang();
   const store = await readAssignmentsStore();
   const settings = await readAssignmentSettings();
   const now = Date.now();
   const pruned = pruneNotifiedKeys(store.notifiedKeys, now);
   const prunedChanged = Object.keys(pruned).length !== Object.keys(store.notifiedKeys || {}).length;
   store.notifiedKeys = pruned;
-  const due = findDueNotifications(store, settings, now);
+  const due = findDueNotifications(store, settings, now, lang);
   if (!due.length) {
     if (prunedChanged) await saveAssignmentsStore(store);
     return { sent: 0 };
@@ -495,8 +519,8 @@ async function checkAndDeliverAssignmentNotifications() {
     await chrome.notifications.create(`${DDL_NOTIFY_PREFIX}summary:${now}`, {
       type: "basic",
       iconUrl,
-      title: `还有 ${due.length - 2} 项作业即将截止`,
-      message: "点击打开校园面板查看完整 DDL 列表。",
+      title: t("ass.notify.summaryTitle", { n: due.length - 2 }, lang),
+      message: t("ass.notify.summaryMsg", {}, lang),
       priority: 1
     });
   }
@@ -509,6 +533,7 @@ async function checkAndDeliverAssignmentNotifications() {
 
 async function checkAndDeliverClassReminders() {
   if (!chrome.notifications?.create) return { sent: 0 };
+  const lang = await readLang();
   const schedule = await readSchedule();
   const now = Date.now();
   const pruned = pruneClassNotified(await readClassNotified(), now);
@@ -523,8 +548,8 @@ async function checkAndDeliverClassReminders() {
     await chrome.notifications.create(`${CLASS_NOTIFY_PREFIX}${entry.key}`, {
       type: "basic",
       iconUrl,
-      title: `即将上课：${entry.course.name}`,
-      message: `约 ${entry.minutesLeft} 分钟后（${entry.course.time}）开始${roomPart}`,
+      title: t("sched.notifyTitle", { name: entry.course.name }, lang),
+      message: t("sched.notifyMsg", { min: entry.minutesLeft, time: entry.course.time, room: roomPart }, lang),
       priority: 1
     });
     pruned[entry.key] = now;
@@ -562,25 +587,26 @@ function readPeopleSoftFrameDom() {
   };
 }
 
-function psTabHintResponse(tabHint) {
+function psTabHintResponse(tabHint, lang = "zh-CN") {
   if (tabHint === "term_select") {
     return {
       status: "term_select",
       url: PS_SCHEDULE_LIST_URL,
-      message: "MyHKMU 需要先选择学期。请打开课表页选好学期并切换到 List View 后，再回来点「重新读取」。"
+      message: t("ps.termSelectMsg", {}, lang)
     };
   }
   if (tabHint === "weekly") {
     return {
       status: "weekly_view",
       url: PS_SCHEDULE_LIST_URL,
-      message: "检测到当前页是 Weekly Calendar View，请在页面顶部切换为 List View 后再点「重新读取」。"
+      message: t("ps.weeklyViewMsg", {}, lang)
     };
   }
   return null;
 }
 
 async function fetchPeopleSoftSchedule() {
+  const lang = await readLang();
   let tabHint = "";
   let emptyTabList = null;
   const inspectHtml = html => {
@@ -651,19 +677,19 @@ async function fetchPeopleSoftSchedule() {
       } catch { return false; }
     })();
     if (res.status === 401 || res.status === 403 || redirectedLogin) {
-      const hintReply = psTabHintResponse(tabHint);
+      const hintReply = psTabHintResponse(tabHint, lang);
       if (hintReply) return hintReply;
       return {
         status: "auth_required",
         url: PS_SCHEDULE_LIST_URL,
-        message: "尚未登录 MyHKMU，请先打开课表页完成登录后再点「重新读取」。"
+        message: t("ps.authRequiredMsg", {}, lang)
       };
     }
     if (!res.ok) {
       return {
         status: "error",
         url: PS_SCHEDULE_LIST_URL,
-        message: `读取 MyHKMU 失败（HTTP ${res.status}），可打开课表页或导入本地 HTML 文件。`
+        message: t("ps.httpErrorMsg", { status: res.status }, lang)
       };
     }
     const text = await res.text();
@@ -671,26 +697,26 @@ async function fetchPeopleSoftSchedule() {
     if (parsed.kind === "list") {
       return { status: "ok", source: "fetch", ...parsed };
     }
-    const hintReply = psTabHintResponse(parsed.kind === "login" || parsed.kind === "unknown" ? tabHint : parsed.kind);
+    const hintReply = psTabHintResponse(parsed.kind === "login" || parsed.kind === "unknown" ? tabHint : parsed.kind, lang);
     if (hintReply) return hintReply;
     if (parsed.kind === "login") {
       return {
         status: "auth_required",
         url: PS_SCHEDULE_LIST_URL,
-        message: "尚未登录 MyHKMU，请先打开课表页完成登录后再点「重新读取」。"
+        message: t("ps.authRequiredMsg", {}, lang)
       };
     }
     return {
       status: "error",
       url: PS_SCHEDULE_LIST_URL,
-      message: "未能识别 MyHKMU 课表内容，可打开 List View 页面后再点「重新读取」，或导入本地保存的 HTML 文件。"
+      message: t("ps.unrecognizedMsg", {}, lang)
     };
   } catch (error) {
-    const reason = error?.name === "AbortError" ? "请求超时" : (error?.message || "网络异常");
+    const reason = error?.name === "AbortError" ? t("ps.timeout", {}, lang) : (error?.message || t("ps.networkErr", {}, lang));
     return {
       status: "error",
       url: PS_SCHEDULE_LIST_URL,
-      message: `读取 MyHKMU 失败：${reason}`
+      message: t("ps.networkErrorMsg", { reason }, lang)
     };
   } finally {
     clearTimeout(timer);
@@ -728,12 +754,14 @@ chrome.alarms.onAlarm.addListener(alarm => {
 });
 
 async function handle(message, sender) {
+  const lang = await readLang();
   if ((sender.url || "").split(/[?#]/, 1)[0] !== chrome.runtime.getURL("dashboard.html")) {
-    throw new Error("只有控制面板可以执行此操作。");
+    throw new Error(t("common.dashboardOnly", {}, lang));
   }
   if (message.type === "GET_STATE") {
     const schedule = await readSchedule();
     return {
+      lang,
       schedule,
       nextClass: nextClassOccurrence(schedule),
       oleSession: await readOleSession(),
@@ -743,15 +771,19 @@ async function handle(message, sender) {
       assignmentNotifyAlarm: await chrome.alarms.get(ASSIGNMENT_NOTIFY_ALARM)
     };
   }
+  if (message.type === "SET_LANG") {
+    const saved = await saveLang(message.lang);
+    return { lang: saved };
+  }
   if (message.type === "CHECK_OLE_SESSION") {
     return checkOleSession();
   }
   if (message.type === "SAVE_SCHEDULE" || message.type === "IMPORT_SCHEDULE") {
     const current = await readSchedule();
     if (message.revision !== undefined && message.revision !== current.revision) {
-      throw new Error("课表已在另一个标签页更新，请刷新后重试。");
+      throw new Error(t("err.scheduleRevisionConflict", {}, lang));
     }
-    const updated = validateScheduleConfig(message.schedule);
+    const updated = validateScheduleConfig(message.schedule, lang);
     updated.revision = current.revision + 1;
     await saveSchedule(updated);
     await scheduleClassReminders(updated);
@@ -764,7 +796,7 @@ async function handle(message, sender) {
     return fetchPeopleSoftSchedule();
   }
   if (message.type === "SET_ASSIGNMENT_SETTINGS") {
-    const settings = validateAssignmentSettings(message.settings);
+    const settings = validateAssignmentSettings(message.settings, lang);
     await saveAssignmentSettings(settings);
     await scheduleAssignmentsSync(settings);
     await scheduleAssignmentNotifications(settings);
@@ -777,7 +809,7 @@ async function handle(message, sender) {
   if (message.type === "SAVE_MANUAL_ASSIGNMENT") {
     const schedule = await readSchedule();
     const store = await readAssignmentsStore();
-    const item = validateManualAssignment(message.item, schedule.settings.timeZone);
+    const item = validateManualAssignment(message.item, schedule.settings.timeZone, lang);
     const index = store.manualItems.findIndex(existing => existing.id === item.id);
     if (index === -1) store.manualItems.push(item);
     else {
@@ -793,7 +825,7 @@ async function handle(message, sender) {
     return readAssignmentsStore();
   }
   if (message.type === "DELETE_MANUAL_ASSIGNMENT") {
-    if (typeof message.id !== "string" || !message.id) throw new Error("作业 ID 无效。");
+    if (typeof message.id !== "string" || !message.id) throw new Error(t("err.invalidAssId", {}, lang));
     const store = await readAssignmentsStore();
     store.manualItems = store.manualItems.filter(item => item.id !== message.id);
     delete store.overrides[message.id];
@@ -801,7 +833,7 @@ async function handle(message, sender) {
     return store;
   }
   if (message.type === "UPDATE_ASSIGNMENT_OVERRIDE") {
-    if (typeof message.id !== "string" || !message.id) throw new Error("作业 ID 无效。");
+    if (typeof message.id !== "string" || !message.id) throw new Error(t("err.invalidAssId", {}, lang));
     const store = await readAssignmentsStore();
     const current = store.overrides[message.id] && typeof store.overrides[message.id] === "object"
       ? store.overrides[message.id]
@@ -811,7 +843,7 @@ async function handle(message, sender) {
     if ("hidden" in message) next.hidden = Boolean(message.hidden);
     if ("note" in message) {
       const noteText = typeof message.note === "string" ? message.note.trim() : "";
-      if (noteText.length > 300) throw new Error("备注不能超过 300 个字符。");
+      if (noteText.length > 300) throw new Error(t("err.invalidAssNote", {}, lang));
       next.note = noteText;
     }
     if (!next.done && !next.hidden && !next.note) delete store.overrides[message.id];
@@ -832,7 +864,7 @@ async function handle(message, sender) {
         if (typeof id === "string" && id) nextRead[id] = now;
       }
     } else {
-      throw new Error("公告 ID 列表无效。");
+      throw new Error(t("err.invalidNewsIds", {}, lang));
     }
     store.readNewsIds = nextRead;
     await saveAssignmentsStore(store);
@@ -862,9 +894,9 @@ async function handle(message, sender) {
     };
     if (act === "create_folder") {
       const name = typeof message.name === "string" ? message.name.trim() : "";
-      if (!name || name.length > 40) throw new Error("归档夹名称须为 1–40 个字符。");
-      if (archive.folders.length >= 50) throw new Error("最多创建 50 个归档文件夹。");
-      if (archive.folders.some(f => f.name.toLowerCase() === name.toLowerCase())) throw new Error(`归档夹“${name}”已存在。`);
+      if (!name || name.length > 40) throw new Error(t("err.invalidFolderName", {}, lang));
+      if (archive.folders.length >= 50) throw new Error(t("err.maxFolders", {}, lang));
+      if (archive.folders.some(f => f.name.toLowerCase() === name.toLowerCase())) throw new Error(t("err.folderExists", { name }, lang));
       const folder = { id: crypto.randomUUID(), name, createdAt: Date.now() };
       archive.folders.push(folder);
       store.attendanceArchive = archive;
@@ -873,10 +905,10 @@ async function handle(message, sender) {
     }
     if (act === "rename_folder") {
       const folder = archive.folders.find(f => f.id === message.folderId);
-      if (!folder) throw new Error("归档夹不存在。");
+      if (!folder) throw new Error(t("err.folderMissing", {}, lang));
       const name = typeof message.name === "string" ? message.name.trim() : "";
-      if (!name || name.length > 40) throw new Error("归档夹名称须为 1–40 个字符。");
-      if (archive.folders.some(f => f.id !== folder.id && f.name.toLowerCase() === name.toLowerCase())) throw new Error(`归档夹“${name}”已存在。`);
+      if (!name || name.length > 40) throw new Error(t("err.invalidFolderName", {}, lang));
+      if (archive.folders.some(f => f.id !== folder.id && f.name.toLowerCase() === name.toLowerCase())) throw new Error(t("err.folderExists", { name }, lang));
       folder.name = name;
       store.attendanceArchive = archive;
       await saveAssignmentsStore(store);
@@ -884,7 +916,7 @@ async function handle(message, sender) {
     }
     if (act === "delete_folder") {
       const idx = archive.folders.findIndex(f => f.id === message.folderId);
-      if (idx === -1) throw new Error("归档夹不存在。");
+      if (idx === -1) throw new Error(t("err.folderMissing", {}, lang));
       archive.folders.splice(idx, 1);
       for (const [k, fid] of Object.entries(archive.courseFolders)) {
         if (fid === message.folderId) {
@@ -899,8 +931,8 @@ async function handle(message, sender) {
     if (act === "archive_course") {
       const key = typeof message.courseKey === "string" ? message.courseKey.trim() : "";
       const folderId = typeof message.folderId === "string" ? message.folderId.trim() : "";
-      if (!key) throw new Error("课程标识无效。");
-      if (!archive.folders.some(f => f.id === folderId)) throw new Error("请先选择或新建一个归档文件夹。");
+      if (!key) throw new Error(t("err.invalidCourseKey", {}, lang));
+      if (!archive.folders.some(f => f.id === folderId)) throw new Error(t("err.pickFolderFirst", {}, lang));
       archive.courseFolders[key] = folderId;
       delete archive.deletedKeys[key];
       const snap = buildSnapshot(key, message.snapshot);
@@ -911,7 +943,7 @@ async function handle(message, sender) {
     }
     if (act === "unarchive_course") {
       const key = typeof message.courseKey === "string" ? message.courseKey.trim() : "";
-      if (!key) throw new Error("课程标识无效。");
+      if (!key) throw new Error(t("err.invalidCourseKey", {}, lang));
       delete archive.courseFolders[key];
       if (!archive.deletedKeys[key]) delete archive.snapshots[key];
       store.attendanceArchive = archive;
@@ -920,7 +952,7 @@ async function handle(message, sender) {
     }
     if (act === "delete_course") {
       const key = typeof message.courseKey === "string" ? message.courseKey.trim() : "";
-      if (!key) throw new Error("课程标识无效。");
+      if (!key) throw new Error(t("err.invalidCourseKey", {}, lang));
       archive.deletedKeys[key] = Date.now();
       delete archive.courseFolders[key];
       const snap = buildSnapshot(key, message.snapshot);
@@ -931,19 +963,19 @@ async function handle(message, sender) {
     }
     if (act === "restore_course") {
       const key = typeof message.courseKey === "string" ? message.courseKey.trim() : "";
-      if (!key) throw new Error("课程标识无效。");
+      if (!key) throw new Error(t("err.invalidCourseKey", {}, lang));
       delete archive.deletedKeys[key];
       if (!archive.courseFolders[key]) delete archive.snapshots[key];
       store.attendanceArchive = archive;
       await saveAssignmentsStore(store);
       return { store };
     }
-    throw new Error("未知归档操作。");
+    throw new Error(t("err.unknownArchiveAction", {}, lang));
   }
   if (message.type === "SAVE_ATTENDANCE_TARGET") {
     const store = await readAssignmentsStore();
     const courseKey = typeof message.courseKey === "string" ? message.courseKey.trim() : "";
-    if (!courseKey) throw new Error("课程标识无效。");
+    if (!courseKey) throw new Error(t("err.invalidCourseKey", {}, lang));
     const targets = normalizeAttendanceTargets(store.attendanceTargets);
     if (message.clear === true) {
       delete targets[courseKey];
@@ -951,24 +983,24 @@ async function handle(message, sender) {
       targets[courseKey] = validateAttendanceTargetInput({
         targetPercent: message.targetPercent,
         totalOverride: message.totalOverride
-      });
+      }, lang);
     }
     store.attendanceTargets = targets;
     await saveAssignmentsStore(store);
     return { store };
   }
   if (message.type === "TEST_NOTIFICATION") {
-    if (!chrome.notifications?.create) throw new Error("当前浏览器环境不支持系统通知。");
+    if (!chrome.notifications?.create) throw new Error(t("err.noNotifications", {}, lang));
     await chrome.notifications.create(TEST_NOTIFY_ID, {
       type: "basic",
       iconUrl: chrome.runtime.getURL("icons/icon-128.png"),
-      title: "校园面板 · 通知测试成功",
-      message: "DDL 与课前系统提醒已就绪，点击通知可快速返回面板。",
+      title: t("notify.testTitle", {}, lang),
+      message: t("notify.testMsg", {}, lang),
       priority: 2
     });
     return { ok: true, id: TEST_NOTIFY_ID };
   }
-  throw new Error("未知操作。");
+  throw new Error(t("common.unknownAction", {}, lang));
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {

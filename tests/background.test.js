@@ -259,3 +259,27 @@ test("FETCH_PS_SCHEDULE rejects non-dashboard senders, reads open tab first, fal
   if (prevScripting === undefined) delete chrome.scripting;
   else chrome.scripting = prevScripting;
 });
+
+test("SET_LANG persists language in GET_STATE and localizes notifications", async () => {
+  notifications.length = 0;
+
+  const setEn = await message("SET_LANG", { lang: "en" });
+  assert.equal(setEn.ok, true);
+  assert.equal(setEn.data.lang, "en");
+
+  const stateEn = await message("GET_STATE");
+  assert.equal(stateEn.ok, true);
+  assert.equal(stateEn.data.lang, "en");
+
+  await message("TEST_NOTIFICATION");
+  assert.equal(notifications.at(-1).options.title, "Campus Hub · Test Alert");
+
+  const setHk = await message("SET_LANG", { lang: "zh-HK" });
+  assert.equal(setHk.ok, true);
+  assert.equal(setHk.data.lang, "zh-HK");
+
+  await message("TEST_NOTIFICATION");
+  assert.equal(notifications.at(-1).options.title, "校園面板 · 通知測試成功");
+
+  await message("SET_LANG", { lang: "zh-CN" });
+});

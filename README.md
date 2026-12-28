@@ -51,10 +51,14 @@
 ## 安装方式
 
 - **方式一：Microsoft Edge 外接程序商店**（上架后直接点击「获取」安装）
-- **方式二：本地加载源码**
-  1. 在 Microsoft Edge 打开 `edge://extensions`。
+- **方式二：从 GitHub Releases 下载安装包（推荐 · 无需克隆仓库）**
+  1. 前往 [Releases 最新版本](https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest)，下载 **`campus-hub-v1.0.1.zip`**。
+  2. 右键压缩包 →「全部解压缩」，解压到一个**长期保留的文件夹**（后续请勿删除该文件夹）。
+  3. 在 Microsoft Edge 打开 `edge://extensions`，开启「开发人员模式」→ 点击「加载解压缩的扩展」，选择刚解压出来的文件夹（内含 `manifest.json`）。
+  4. 点击地址栏右侧拼图图标，将「Campus Hub」固定到工具栏即可一键打开。
+- **方式三：本地加载源码**
+  1. 克隆本仓库并在 Microsoft Edge 打开 `edge://extensions`。
   2. 开启「开发人员模式」→ 点击「加载解压缩的扩展」，选择整个项目文件夹。
-  3. 点击地址栏右侧拼图图标，将「Campus Hub」固定到工具栏即可一键打开。
 
 ## 主要功能
 
@@ -78,6 +82,7 @@
 - **快速入口与外观主题**
   - 独立「快速启动」卡片一键直达 **HKMU OLE**、**MyHKMU** 与 **Outlook 邮箱**。
   - 顶部支持切换 **夜间 / 浅色 / 跟随系统** 三态磨砂玻璃主题。
+  - 支持 **三语界面切换（简体中文 / 繁體中文 / English）**，并同步本地化扩展清单与系统通知。
   - 设置抽屉内支持一键复制面板地址，方便保存为书签或配合固定工具栏图标使用。
 
 ## 权限说明
@@ -111,6 +116,7 @@ npm run package
 - `ps-schedule.js` / `ps-schedule-reader.js`：MyHKMU PeopleSoft 课表解析与页面读取器。
 - `assignments.js`：OLE 作业与课程公告解析、合并、手动 DDL 校验、倒计时与通知去重。
 - `attendance-progress.js`：只读考勤进度解析、记录合并、目标出勤率规划与课程归档工具。
+- `i18n.js` / `_locales/`：简体中文、繁體中文与英文三语字典及扩展清单本地化。
 - `background.js`：后台服务、静默会话检测、作业/公告同步、课表读取与系统通知调度。
 - `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`：磨砂玻璃控制面板。
 - `icons/`：扩展图标与快速启动图标。
