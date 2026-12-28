@@ -1,8 +1,23 @@
-# Campus Hub · 校园面板
+<div align="center">
+  <img src="./icons/icon-300.png" alt="Campus Hub Logo" width="96" height="96" />
+  <h1>Campus Hub · 校园面板</h1>
+  <p>纯本地运行的 Microsoft Edge Manifest V3 学习控制面板扩展</p>
+  <p><strong>简体中文</strong> | <a href="./README.en.md">English</a></p>
+</div>
 
 纯本地运行的 Microsoft Edge Manifest V3 学习面板扩展：同步 **HKMU OLE 作业、课程公告（Course News）与只读考勤进度**，一键导入 **MyHKMU（PeopleSoft）每周课表**，并提供出勤目标规划、DDL 与课前 Windows 系统通知及夜间 / 浅色 / 跟随系统磨砂玻璃界面。
 
 无需服务器、无需登录第三方账号、不读取或保存密码。
+
+## 快捷入口（Quick Launch）
+
+面板内置独立「快捷入口」卡片，点击即可在新标签页一键直达常用校园平台：
+
+| Logo | 平台 | 用途说明 | 直达链接 |
+| :---: | --- | --- | --- |
+| <img src="./icons/logo-ole.png" alt="HKMU OLE" height="28" /> | **HKMU OLE** | 在线学习平台 · 课程、作业与公告 | [打开 HKMU OLE ↗](https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm) |
+| <img src="./icons/logo-ole.png" alt="MyHKMU" height="28" /> | **MyHKMU** | 学生门户 · 课表、选课与校园服务 | [打开 MyHKMU ↗](https://www.hkmu.edu.hk/myhkmu) |
+| <img src="./icons/logo-outlook.png" alt="Outlook" height="32" /> | **Outlook 邮箱** | 学校邮件与日程通知 | [打开 Outlook ↗](https://outlook.office.com/mail/) |
 
 ## 安装方式
 
@@ -32,7 +47,7 @@
   - 默认在 DDL 前 **3 天 / 24 小时 / 3 小时** 及刚逾期（48 小时内）发送 Windows 系统通知并自动去重；浏览器启动时会立即补发遗漏提醒；点击通知直达对应列表。
   - 支持课前系统通知提醒（提前 1–120 分钟）。
 - **快速入口与外观主题**
-  - 独立「快速启动」卡片一键直达 **HKMU OLE** 与 **Outlook 邮箱**。
+  - 独立「快速启动」卡片一键直达 **HKMU OLE**、**MyHKMU** 与 **Outlook 邮箱**。
   - 顶部支持切换 **夜间 / 浅色 / 跟随系统** 三态磨砂玻璃主题。
   - 设置抽屉内支持一键复制面板地址，方便保存为书签或配合固定工具栏图标使用。
 
@@ -72,6 +87,7 @@ npm run package
 - `icons/`：扩展图标与快速启动图标。
 - `scripts/package.mjs`：生成仅包含运行时文件的 Edge 商店 `.zip` 上传包。
 - `PRIVACY.md`：中英文隐私政策。
+- `README.md` / `README.en.md`：中英文项目说明文档。
 - `LICENSE`：MIT 开源协议。
 
 ## 开源协议
