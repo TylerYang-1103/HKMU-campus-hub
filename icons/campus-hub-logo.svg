@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="1024" height="1024" role="img" aria-label="Campus Hub Logo">
+  <rect x="2" y="2" width="44" height="44" rx="10" ry="10" fill="#0FA3E7"/>
+  <path fill="#FFFFFF" d="M 15 12 H 20 V 16 H 15 A 2 2 0 0 0 13 18 V 30 A 2 2 0 0 0 15 32 H 22 V 12 H 26 V 22 H 35 V 14 H 37 V 16 H 39 V 36 H 35 V 26 H 26 V 36 H 15 A 6 6 0 0 1 9 30 V 18 A 6 6 0 0 1 15 12 Z"/>
+  <rect x="37" y="12" width="2" height="2" fill="#C5FD03"/>
+</svg>

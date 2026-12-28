@@ -1,0 +1,79 @@
+# Campus Hub · 校园面板
+
+纯本地运行的 Microsoft Edge Manifest V3 学习面板扩展：同步 **HKMU OLE 作业、课程公告（Course News）与只读考勤进度**，一键导入 **MyHKMU（PeopleSoft）每周课表**，并提供出勤目标规划、DDL 与课前 Windows 系统通知及夜间 / 浅色 / 跟随系统磨砂玻璃界面。
+
+无需服务器、无需登录第三方账号、不读取或保存密码。
+
+## 安装方式
+
+- **方式一：Microsoft Edge 外接程序商店**（上架后直接点击「获取」安装）
+- **方式二：本地加载源码**
+  1. 在 Microsoft Edge 打开 `edge://extensions`。
+  2. 开启「开发人员模式」→ 点击「加载解压缩的扩展」，选择整个项目文件夹。
+  3. 点击地址栏右侧拼图图标，将「Campus Hub」固定到工具栏即可一键打开。
+
+## 主要功能
+
+- **HKMU OLE 作业与 DDL 同步**
+  - 复用浏览器已登录的 `iole.hkmu.edu.hk` 会话，在后台静默读取课程列表、作业截止时间、提交状态与提交页链接。
+  - 可选开启课程页详情补全，自动获取成绩占比 `%`、题目文档链接与测验条目。
+  - 支持手动新增/编辑/删除自定义 DDL、手动标记完成或隐藏 OLE 作业，并可开启低频后台定时同步（1–24 小时）。
+- **课程公告（Course News）聚合**
+  - 自动汇总各门课程的 OLE 公告，高亮考试、时间变动等重要关键词，并追踪未读状态。
+- **考勤进度与出勤目标规划（纯只读）**
+  - 汇总各门课程在 OLE 与 `iattend.hkmu.edu.hk` 的出勤记录，展示当前出勤率与课程明细。
+  - 支持自定义各门课程的目标出勤率阈值，结合课表总节次计算剩余可缺席/需出席节次。
+  - 支持学期课程归档与文件夹分类管理，方便保留历史出勤快照。
+- **每周课表与 MyHKMU 一键导入**
+  - 支持「网格视图」与「列表视图」双模式，首页实时计算下一节课倒计时与课程配色。
+  - 支持从已打开的 MyHKMU PeopleSoft List View 标签页一键导入课表，或导入本地保存的 HTML 文件。
+  - 支持课表 JSON 导出与导入备份。
+- **DDL 与课前系统提醒**
+  - 默认在 DDL 前 **3 天 / 24 小时 / 3 小时** 及刚逾期（48 小时内）发送 Windows 系统通知并自动去重；浏览器启动时会立即补发遗漏提醒；点击通知直达对应列表。
+  - 支持课前系统通知提醒（提前 1–120 分钟）。
+- **快速入口与外观主题**
+  - 独立「快速启动」卡片一键直达 **HKMU OLE** 与 **Outlook 邮箱**。
+  - 顶部支持切换 **夜间 / 浅色 / 跟随系统** 三态磨砂玻璃主题。
+  - 设置抽屉内支持一键复制面板地址，方便保存为书签或配合固定工具栏图标使用。
+
+## 权限说明
+
+- `storage`：本地保存课表、作业与公告缓存、手动 DDL 与提醒记录。
+- `alarms`：后台调度可选的定时同步、DDL 提醒与课前通知。
+- `notifications`：发送 DDL 与课前 Windows 系统弹窗通知。
+- `scripting`：仅在你主动点击导入时，读取已打开的 MyHKMU PeopleSoft List View 标签页中的课表内容。
+- `host_permissions`：
+  - `https://iole.hkmu.edu.hk/*`：仅用于检测 OLE 登录状态与读取课程作业、公告及考勤进度页面信息。
+  - `https://iattend.hkmu.edu.hk/*`：仅以只读方式获取你的课程出勤记录与考勤进度，不提交或修改任何考勤数据。
+  - `https://vis90prd.hkmu.edu.hk/*`、`https://vip91prd.hkmu.edu.hk/*`：仅用于在你主动触发导入时读取 MyHKMU PeopleSoft 课表。
+
+详见完整隐私政策：[PRIVACY.md](./PRIVACY.md)。
+
+## 开发、测试与打包
+
+```powershell
+# 运行单元测试
+npm test
+
+# 构建 Microsoft Edge 商店上传包（输出到 release/campus-hub-v<version>.zip）
+npm run package
+```
+
+## 目录结构
+
+- `manifest.json`：扩展配置与权限声明。
+- `time.js`：时区与日期时间工具。
+- `schedule.js`：每周课表校验、下一节课计算与课前提醒逻辑。
+- `ps-schedule.js` / `ps-schedule-reader.js`：MyHKMU PeopleSoft 课表解析与页面读取器。
+- `assignments.js`：OLE 作业与课程公告解析、合并、手动 DDL 校验、倒计时与通知去重。
+- `attendance-progress.js`：只读考勤进度解析、记录合并、目标出勤率规划与课程归档工具。
+- `background.js`：后台服务、静默会话检测、作业/公告同步、课表读取与系统通知调度。
+- `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`：磨砂玻璃控制面板。
+- `icons/`：扩展图标与快速启动图标。
+- `scripts/package.mjs`：生成仅包含运行时文件的 Edge 商店 `.zip` 上传包。
+- `PRIVACY.md`：中英文隐私政策。
+- `LICENSE`：MIT 开源协议。
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。
