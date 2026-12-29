@@ -1,0 +1,81 @@
+name: "Bug Report / 问题反馈"
+description: "Report an issue with Campus Hub (e.g., OLE / MyHKMU page changes, sync errors, or UI bugs)."
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Reminder / 隐私提醒**  
+        > **DO NOT** upload screenshots, HTML files, or logs containing your student ID, real name, password, cookies, or personal details.  
+        > **请勿**上传包含学号、姓名、密码、Cookie 或任何个人隐私信息的截图、网页文件或日志。
+
+  - type: dropdown
+    id: module
+    attributes:
+      label: Affected Module / 问题模块
+      options:
+        - "OLE Assignments & DDL / 作业与 DDL 同步"
+        - "Course News / 课程公告聚合"
+        - "Read-Only Attendance Progress / 只读考勤进度"
+        - "MyHKMU Schedule Import / MyHKMU 课表导入"
+        - "Notifications / 系统通知提醒"
+        - "Themes & Language (i18n) / 主题与多语言"
+        - "Other / 其他"
+    validations:
+      required: true
+
+  - type: input
+    id: ext_version
+    attributes:
+      label: Extension Version / 扩展版本
+      placeholder: "e.g., v1.0.1"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System / 操作系统
+      options:
+        - "Windows 11"
+        - "Windows 10"
+        - "macOS"
+        - "Other"
+    validations:
+      required: true
+
+  - type: input
+    id: edge_version
+    attributes:
+      label: Microsoft Edge Version / 浏览器版本
+      placeholder: "e.g., Edge 131 (check edge://settings/help)"
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce / 复现步骤
+      placeholder: |
+        1. Open Campus Hub dashboard...
+        2. Click ...
+        3. See error ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs Actual Behavior / 预期与实际结果
+      placeholder: "Describe what you expected to happen and what happened instead."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: privacy_confirm
+    attributes:
+      label: Privacy Check / 隐私确认
+      options:
+        - label: "I confirm that this report contains no student ID, real name, password, cookie, or private data. / 我确认本反馈不包含学号、姓名、密码、Cookie 或个人隐私信息。"
+          required: true
