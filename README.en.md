@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <a href="./README.md">🇨🇳 简体中文</a> &nbsp;|&nbsp; <strong>🇬🇧 English</strong>
+    <a href="./README.md">🇨🇳 简体中文</a> &nbsp;|&nbsp; <a href="./README.zh-HK.md">🇭🇰 繁體中文</a> &nbsp;|&nbsp; <strong>🇬🇧 English</strong>
   </p>
 
   <p>
@@ -169,11 +169,11 @@ Found a bug or portal layout change? Open an issue via [Issues](https://github.c
 - `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`: Frosted-glass dashboard UI
 - `icons/`: Extension runtime icons and Quick Launch logos
 - `docs/assets/`: Dark/light-mode adaptive README logos (excluded from release ZIP)
-- `docs/screenshots/`: Chinese & English synthetic demo screenshots (excluded from release ZIP)
+- `docs/screenshots/`: Simplified Chinese, Traditional Chinese & English demo screenshots (excluded from release ZIP)
 - `docs/social-preview.png`: Custom GitHub social preview cover (`1280×640`, excluded from release ZIP)
 - `.github/ISSUE_TEMPLATE/bug_report.yml`: Bilingual bug report template with privacy reminder
 - `scripts/package.mjs`: Packages runtime-only files into a store-ready `.zip` archive
-- `PRIVACY.md` / `README.md` / `README.en.md` / `LICENSE`: Privacy policy, Chinese/English docs, and MIT License
+- `PRIVACY.md` / `README.md` / `README.zh-HK.md` / `README.en.md` / `LICENSE`: Privacy policy, trilingual docs, and MIT License
 
 ## 📄 License
 

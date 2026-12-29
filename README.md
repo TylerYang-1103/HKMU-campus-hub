@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <strong>🇨🇳 简体中文</strong> &nbsp;|&nbsp; <a href="./README.en.md">🇬🇧 English</a>
+    <strong>🇨🇳 简体中文</strong> &nbsp;|&nbsp; <a href="./README.zh-HK.md">🇭🇰 繁體中文</a> &nbsp;|&nbsp; <a href="./README.en.md">🇬🇧 English</a>
   </p>
 
   <p>
@@ -169,11 +169,11 @@ npm run package
 - `theme-init.js` / `dashboard.html` / `dashboard.css` / `dashboard.js`：磨砂玻璃控制面板
 - `icons/`：扩展运行时图标与快捷入口图标
 - `docs/assets/`：README 暗黑/浅色模式自适应图标（不打入安装包）
-- `docs/screenshots/`：中英文演示截图（模拟数据，不打入安装包）
+- `docs/screenshots/`：简体中文 / 繁體中文 / 英文演示截图（模拟数据，不打入安装包）
 - `docs/social-preview.png`：GitHub 分享封面图（`1280×640`，不打入安装包）
 - `.github/ISSUE_TEMPLATE/bug_report.yml`：双语隐私提醒 Issue 反馈模板
 - `scripts/package.mjs`：生成仅包含纯运行时文件的 `.zip` 安装包
-- `PRIVACY.md` / `README.md` / `README.en.md` / `LICENSE`：隐私政策、中英文文档与 MIT 协议
+- `PRIVACY.md` / `README.md` / `README.zh-HK.md` / `README.en.md` / `LICENSE`：隐私政策、三语文档与 MIT 协议
 
 ## 📄 开源协议
 
