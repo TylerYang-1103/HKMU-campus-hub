@@ -116,6 +116,9 @@ test("parseTimeToMinutes, extractCourseCodeKey, and layoutDayEvents compute non-
   assert.equal(parseTimeToMinutes("09:30"), 570);
   assert.equal(parseTimeToMinutes("24:00"), null);
   assert.equal(extractCourseCodeKey("COMP 3130SEF L01 · Lecture"), "COMP3130SEF");
+  assert.equal(extractCourseCodeKey("FIN B280F S01 · Corporate Finance"), "FINB280F");
+  assert.equal(extractCourseCodeKey("BUS B200F L01 · Lecture"), "BUSB200F");
+  assert.equal(extractCourseCodeKey("ACT B211F T02"), "ACTB211F");
   assert.equal(extractCourseCodeKey("My Custom Seminar"), "MYCUSTOMSEMINAR");
 
   const laid = layoutDayEvents([

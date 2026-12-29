@@ -225,3 +225,45 @@ test("buildAttendanceProgressView integrates schedule, archive snapshots, delete
   assert.equal(view.archivedItems[0].folderName, "2026 秋");
   assert.equal(view.deletedItems.length, 1);
 });
+
+test("buildAttendanceProgressView pairs business course codes like FIN B280F and ignores disabled schedule entries", () => {
+  const view = buildAttendanceProgressView({
+    courses: [{ courseCode: "FINB280F", displayCode: "FIN B280F", name: "Corporate Finance", termCode: "2700", url: "" }],
+    attendanceByCourse: {
+      "2700_FINB280F": {
+        records: [{ sessionId: "L01-20270114-14:00", date: "2027-01-14", time: "14:00 - 15:50", category: "lecture", group: "L01", eventName: "Lecture", submittedAt: "2027/1/14 14:05:00", source: "ole" }]
+      }
+    },
+    scheduleCourses: [
+      {
+        name: "FIN B280F L01 · Lecture",
+        days: [4],
+        time: "14:00",
+        endTime: "15:50",
+        startDate: "2027-01-14",
+        endDate: "2027-01-28",
+        dateRanges: [{ start: "2027-01-14", end: "2027-01-28" }],
+        enabled: true
+      },
+      {
+        name: "OFF 1000F L01 · Lecture",
+        days: [1],
+        time: "09:00",
+        endTime: "10:50",
+        startDate: "2027-01-11",
+        endDate: "2027-01-25",
+        dateRanges: [{ start: "2027-01-11", end: "2027-01-25" }],
+        enabled: false
+      }
+    ],
+    now: Date.parse("2027-01-22T04:00:00Z"),
+    timeZone: "Asia/Hong_Kong"
+  });
+
+  assert.equal(view.items.length, 1);
+  assert.equal(view.items[0].courseCode, "FINB280F");
+  assert.equal(view.items[0].source, "ole");
+  assert.equal(view.items[0].schedule.elapsed, 2);
+  assert.equal(view.items[0].attendedCount, 1);
+  assert.equal(view.summary.missedCount, 1);
+});

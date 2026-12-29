@@ -270,7 +270,7 @@ export function parseTimeToMinutes(hhmm) {
 
 export function extractCourseCodeKey(name) {
   const text = String(name || "").trim();
-  const match = text.match(/^([A-Z]{2,6}\s*\d{3,5}[A-Z0-9]*)/i);
+  const match = text.match(/^([A-Z]{2,6}\s*[A-Z]?\d{3,5}[A-Z0-9]*)/i);
   if (match) return match[1].toUpperCase().replace(/\s+/g, "");
   return text.toUpperCase().replace(/\s+/g, "");
 }

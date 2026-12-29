@@ -19,7 +19,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest"><strong>⬇️ Download v1.0.1 (Edge Extension ZIP)</strong></a>
+    <a href="https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest"><strong>⬇️ Download v1.1.0 (Edge Extension ZIP)</strong></a>
     &nbsp;·&nbsp;
     <a href="#install">🚀 30-Second Setup</a>
     &nbsp;·&nbsp;
@@ -41,7 +41,7 @@
 > 💻 **Supported Platforms**: **Desktop Microsoft Edge on Windows / macOS** (mobile browsers and Safari are not supported).  
 > 🛒 *Microsoft Edge Add-ons Store listing is in preparation—automatic updates will be available once published.*
 
-1. Go to the [**latest release**](https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest) and download **`campus-hub-v1.0.1.zip` (~253 KB)** under **Assets**.  
+1. Go to the [**latest release**](https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest) and download **`campus-hub-v1.1.0.zip` (~256 KB)** under **Assets**.  
    ⚠️ **Do NOT click `Source code (zip)` below or the green `Code → Download ZIP` button at the top of the repo!**
 2. Right-click the downloaded archive → **Extract All...** to a **permanent folder** (do not delete or move it after loading).
 3. Open the extracted folder and confirm **`manifest.json` is directly inside** (avoid selecting a nested wrapper folder).

@@ -73,6 +73,10 @@ test("normalizeLang, t interpolation, locales, and weekday labels behave accurat
   assert.equal(t("ass.countdown.leftDay", { n: 3 }, "en"), "Due in 3d");
   assert.equal(t("ass.countdown.leftDay", { n: 3 }, "zh-HK"), "剩餘 3 天");
   assert.equal(t("ass.countdown.leftDay", { n: 3 }, "zh-CN"), "剩余 3 天");
+
+  assert.equal(t("att.missedMore", { n: 4, total: 8 }, "en"), " +4 more");
+  assert.equal(t("att.missedMore", { n: 4, total: 8 }, "zh-HK"), " 等共 8 堂");
+  assert.equal(t("att.missedMore", { n: 4, total: 8 }, "zh-CN"), " 等共 8 节");
 });
 
 test("domain helpers localize countdowns, highlights, notifications, attendance labels, and validation errors", () => {

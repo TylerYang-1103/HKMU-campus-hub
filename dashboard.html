@@ -71,6 +71,8 @@
           <div class="hero-mid">
             <span id="next-countdown" class="countdown-pill" data-i18n="hero.waiting">等待设置</span>
             <a id="next-open-link" class="btn-glass small" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" data-i18n="hero.enterCourse" hidden>进入课程 ↗</a>
+            <button id="hero-import-schedule" type="button" class="btn-glass primary small" data-i18n="hero.importSchedule" hidden>↓ 导入 MyHKMU 课表</button>
+            <button id="hero-add-course" type="button" class="btn-glass small" data-i18n="sched.addBtn" hidden>＋ 添加课程</button>
             <span class="hero-hint" id="class-reminder-hint" data-i18n="hero.reminderHintOff">可在设置中调整提前提醒分钟数</span>
           </div>
 
@@ -99,35 +101,35 @@
             </div>
           </div>
           <div class="kpi-row">
-            <div class="kpi-tile">
+            <button id="kpi-btn-pending" type="button" class="kpi-tile">
               <strong id="kpi-pending">0</strong>
               <span data-i18n="pulse.pending">待完成</span>
-            </div>
-            <div class="kpi-tile urgent">
+            </button>
+            <button id="kpi-btn-urgent" type="button" class="kpi-tile urgent">
               <strong id="kpi-urgent">0</strong>
               <span data-i18n="pulse.urgent">3 天内</span>
-            </div>
-            <div class="kpi-tile overdue">
+            </button>
+            <button id="kpi-btn-overdue" type="button" class="kpi-tile overdue">
               <strong id="kpi-overdue">0</strong>
               <span data-i18n="pulse.overdue">已逾期</span>
-            </div>
-            <div class="kpi-tile done">
+            </button>
+            <button id="kpi-btn-done" type="button" class="kpi-tile done">
               <strong id="kpi-done">0</strong>
               <span data-i18n="pulse.done">已完成</span>
-            </div>
+            </button>
           </div>
-          <div id="urgent-spotlight" class="spotlight-bar">
-            <span class="eyebrow" data-i18n="pulse.spotlightEyebrow">UPCOMING DEADLINE / 最近截止</span>
-            <p id="spotlight-text" class="spotlight-text" data-i18n="pulse.spotlightEmpty">暂无迫近截止项</p>
-          </div>
+          <button id="urgent-spotlight" type="button" class="spotlight-bar spotlight-btn">
+            <span id="spotlight-eyebrow" class="eyebrow" data-i18n="pulse.spotlightEyebrow">UPCOMING DEADLINE / 最近截止</span>
+            <span id="spotlight-text" class="spotlight-text" data-i18n="pulse.spotlightEmpty">暂无迫近截止项</span>
+          </button>
+          <button id="exam-news-spotlight" type="button" class="spotlight-bar spotlight-btn spotlight-exam" hidden>
+            <span id="exam-spotlight-eyebrow" class="eyebrow" data-i18n="pulse.examNewsEyebrow">EXAM NEWS / 未读考试公告</span>
+            <span id="exam-spotlight-text" class="spotlight-text"></span>
+          </button>
         </article>
       </section>
 
       <section id="quick-launch-panel" class="glass quick-launch-panel" aria-label="快捷入口" data-i18n-aria-label="launch.aria">
-        <div class="quick-launch-head">
-          <span class="eyebrow" data-i18n="launch.eyebrow">QUICK LAUNCH / 快捷入口</span>
-          <span class="meta-text" data-i18n="launch.sub">一键直达常用校园平台</span>
-        </div>
         <div class="quick-launch-grid">
           <a id="open-ole-link" class="launch-tile" href="https://iole.hkmu.edu.hk/ismart/myOLE.nsf/myNavigator?ReadForm" target="_blank" rel="noreferrer" title="在新标签页打开 HKMU OLE" data-i18n-title="launch.oleTitle">
             <span class="launch-logo-pad">
@@ -202,7 +204,7 @@
           </div>
 
           <div id="assignments-tab-pane" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-assignments">
-            <div class="toolbar">
+            <div id="ass-toolbar" class="toolbar">
               <div id="ass-status-filters" class="filter-pills" aria-label="按状态筛选" data-i18n-aria-label="ass.statusFilterAria"></div>
               <div class="toolbar-inputs">
                 <select id="ass-course-filter" aria-label="按课程筛选" data-i18n-aria-label="ass.courseFilterAria"></select>
@@ -224,7 +226,7 @@
           </div>
 
           <div id="news-tab-pane" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-news" hidden>
-            <div class="toolbar">
+            <div id="news-toolbar" class="toolbar">
               <div id="news-type-filters" class="filter-pills" aria-label="按公告类型筛选" data-i18n-aria-label="news.typeFilterAria"></div>
               <div class="toolbar-inputs">
                 <select id="news-course-filter" aria-label="按课程筛选公告" data-i18n-aria-label="news.courseFilterAria"></select>
@@ -264,7 +266,7 @@
               </div>
             </div>
 
-            <div class="toolbar">
+            <div id="att-toolbar" class="toolbar">
               <div id="att-status-filters" class="filter-pills" aria-label="按考勤状态筛选" data-i18n-aria-label="att.statusFilterAria"></div>
               <div class="toolbar-inputs">
                 <input id="att-search" type="search" placeholder="搜索课程代码或课程名称" aria-label="搜索考勤课程" data-i18n-placeholder="att.searchPlaceholder" data-i18n-aria-label="att.searchAria">
@@ -554,6 +556,7 @@
         </div>
         <button type="button" class="icon-btn close-dialog" aria-label="关闭" data-i18n-aria-label="common.close">×</button>
       </div>
+      <div class="ps-steps-hint" data-i18n="ps.stepsHint">操作步骤：① 打开 MyHKMU 课表页并登录 → ② 在顶部切换至 List View → ③ 切回本弹窗点击「自动读取 MyHKMU 课表」。</div>
       <div class="ps-import-bar">
         <button id="ps-fetch-btn" type="button" class="btn-glass primary small" data-i18n="ps.fetchBtn">↻ 自动读取 MyHKMU 课表</button>
         <a id="ps-open-page-link" class="btn-glass small" href="https://vis90prd.hkmu.edu.hk/psc/s90prd/EMPLOYEE/PSFT_HR/c/SA_LEARNER_SERVICES.SSR_SSENRL_LIST.GBL" target="_blank" rel="noreferrer" data-i18n="ps.openPageBtn">打开 MyHKMU 课表页 ↗</a>
@@ -636,7 +639,7 @@
     </form>
   </dialog>
 
-  <div id="toast" class="glass-toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="glass-toast" popover="manual" role="status" aria-live="polite" hidden></div>
   <script type="module" src="dashboard.js"></script>
 </body>
 </html>

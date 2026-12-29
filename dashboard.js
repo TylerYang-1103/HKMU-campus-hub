@@ -48,6 +48,7 @@ let editAssignmentCreatedAt = 0;
 let settingsDirty = false;
 let syncingAssignments = false;
 let checkingOle = false;
+let lastFocusOleCheckAt = 0;
 let psParsedItems = [];
 let psTermTitle = "";
 let psFetching = false;
@@ -67,7 +68,18 @@ function toast(message, error = false) {
   el.textContent = message;
   el.className = error ? "glass-toast error" : "glass-toast";
   el.hidden = false;
-  toastTimer = setTimeout(() => { el.hidden = true; }, error ? 6500 : 3800);
+  if (typeof el.showPopover === "function") {
+    try {
+      if (el.matches?.(":popover-open")) el.hidePopover();
+      el.showPopover();
+    } catch { /* Fallback to hidden toggle below. */ }
+  }
+  toastTimer = setTimeout(() => {
+    if (typeof el.hidePopover === "function") {
+      try { el.hidePopover(); } catch { /* Ignore if already closed. */ }
+    }
+    el.hidden = true;
+  }, error ? 6500 : 3800);
 }
 function guarded(fn) {
   return async event => {
@@ -296,6 +308,10 @@ function renderClock() {
   $("#zone-label").textContent = zone;
 
   const next = nextClassOccurrence(data.schedule);
+  const noCourses = data.schedule.courses.length === 0;
+  $("#next-countdown").classList.toggle("is-idle", !next);
+  $("#hero-import-schedule").hidden = !noCourses;
+  $("#hero-add-course").hidden = !noCourses;
   if (next) {
     $("#next-name").textContent = next.course.name;
     const nextTimeRange = next.course.endTime ? `${dateTime(next.at)}–${next.course.endTime}` : dateTime(next.at);
@@ -306,7 +322,7 @@ function renderClock() {
     $("#next-open-link").hidden = !safeUrl;
     if (safeUrl) $("#next-open-link").href = safeUrl;
   } else {
-    $("#next-name").textContent = data.schedule.courses.length ? tr("hero.noRecentTitle") : tr("hero.noUpcomingTitle");
+    $("#next-name").textContent = noCourses ? tr("hero.noUpcomingTitle") : tr("hero.noRecentTitle");
     $("#next-detail").textContent = tr("hero.emptyDetail");
     $("#next-countdown").textContent = tr("hero.waiting");
     $("#next-open-link").hidden = true;
@@ -331,6 +347,7 @@ function renderOleSession() {
   $("#ole-status-time").textContent = session.checkedAt ? tr("ole.checkedAt", { time: dateTime(session.checkedAt) }) : "";
   $("#ole-login-link").classList.toggle("accent", status === "login_required");
   $("#ole-recheck").disabled = checkingOle;
+  $("#ole-recheck").textContent = checkingOle ? tr("ole.checkingBtn") : tr("ole.recheckBtn");
 }
 
 function setScheduleViewMode(mode) {
@@ -385,10 +402,10 @@ function renderTimetableGrid(allCourses) {
     }
   }
 
-  const startHour = Number.isFinite(minStart) ? Math.min(8, Math.floor(minStart / 60)) : 8;
-  const endHour = Number.isFinite(maxEnd) ? Math.max(19, Math.ceil(maxEnd / 60)) : 19;
+  const startHour = Number.isFinite(minStart) ? Math.max(7, Math.floor(minStart / 60)) : 8;
+  const endHour = Number.isFinite(maxEnd) ? Math.min(23, Math.ceil(maxEnd / 60)) : 19;
   const totalHours = Math.max(1, endHour - startHour);
-  const HOUR_PX = 82;
+  const HOUR_PX = 72;
   const totalHeight = totalHours * HOUR_PX;
 
   const todayDay = new Date(`${zonedParts(Date.now(), data.schedule.settings.timeZone).date}T12:00:00Z`).getUTCDay();
@@ -424,7 +441,14 @@ function renderTimetableGrid(allCourses) {
     for (const ev of dayEvents) {
       const { course, startMin, endMin, colIndex, colCount } = ev;
       const hue = getCourseHue(colorMap, extractCourseCodeKey(course.name));
-      const block = node("button", undefined, course.enabled ? "tt-event" : "tt-event is-disabled");
+      const rawHeight = Math.round(((endMin - startMin) / 60) * HOUR_PX) - 3;
+      const isCompact = rawHeight < 48;
+      const isNarrow = colCount >= 2;
+      const classes = ["tt-event"];
+      if (!course.enabled) classes.push("is-disabled");
+      if (isNarrow) classes.push("is-narrow");
+      if (isCompact) classes.push("is-compact");
+      const block = node("button", undefined, classes.join(" "));
       block.type = "button";
       if (hue !== null) block.style.setProperty("--course-hue", String(hue));
       const leftPct = (colIndex / colCount) * 100;
@@ -432,13 +456,13 @@ function renderTimetableGrid(allCourses) {
       block.style.left = `calc(${leftPct}% + 3px)`;
       block.style.width = `calc(${widthPct}% - 6px)`;
       block.style.top = `${((startMin - startHour * 60) / 60) * HOUR_PX + 1}px`;
-      block.style.height = `${Math.max(62, ((endMin - startMin) / 60) * HOUR_PX - 3)}px`;
+      block.style.height = `${Math.max(30, rawHeight)}px`;
 
       const [titleMain, titleComp] = String(course.name || "").split(/\s*·\s*/);
       const head = node("div", undefined, "tt-event-head");
       head.append(node("span", titleMain || course.name, "tt-event-title"));
       const safeUrl = safeHref(course.url);
-      if (safeUrl) {
+      if (safeUrl && !isNarrow && !isCompact) {
         const ext = node("a", "↗", "tt-event-link");
         ext.href = safeUrl;
         ext.target = "_blank";
@@ -446,15 +470,17 @@ function renderTimetableGrid(allCourses) {
         ext.title = tr("sched.openCoursePageTitle");
         ext.addEventListener("click", e => e.stopPropagation());
         head.append(ext);
-      } else if (!course.enabled) {
+      } else if (!course.enabled && !isCompact && !isNarrow) {
         head.append(node("span", tr("common.disabledShort"), "tt-event-pill"));
       }
       block.append(head);
 
-      const timeLabel = course.endTime ? `${course.time} – ${course.endTime}` : course.time;
+      const timeLabel = course.endTime
+        ? (isNarrow ? `${course.time}–${course.endTime}` : `${course.time} – ${course.endTime}`)
+        : course.time;
       block.append(node("span", timeLabel, "tt-event-time"));
       const subText = [titleComp, course.room].filter(Boolean).join(" · ");
-      if (subText) block.append(node("span", subText, "tt-event-sub"));
+      if (subText && !isCompact) block.append(node("span", subText, "tt-event-sub"));
       block.title = `${course.name}\n${timeLabel}${course.room ? `\n${course.room}` : ""}${tr("sched.clickToEdit")}`;
       block.addEventListener("click", () => openCourseDialog(course));
       dayCol.append(block);
@@ -551,7 +577,7 @@ function formatDueLabel(item) {
   if (item.dueAt !== null) {
     return item.hasTime
       ? dateTime(item.dueAt)
-      : `${new Intl.DateTimeFormat("zh-CN", { timeZone: data.schedule.settings.timeZone, month: "2-digit", day: "2-digit" }).format(item.dueAt)} 23:59`;
+      : `${new Intl.DateTimeFormat(getDateLocale(currentLang), { timeZone: data.schedule.settings.timeZone, month: "2-digit", day: "2-digit" }).format(item.dueAt)} 23:59`;
   }
   return item.dueDateText;
 }
@@ -650,7 +676,15 @@ function renderAssignments() {
   $("#ass-sync-time").textContent = store.lastSyncAt
     ? `${dateTime(store.lastSyncAt)}${alarmText} · ${notifySummary}`
     : notifySummary;
-  $("#ass-go-login").hidden = status !== "auth_required";
+  const needLogin = status === "auth_required" || data.oleSession?.status === "login_required";
+  $("#ass-go-login").hidden = !needLogin;
+  $("#ass-go-login").className = needLogin ? "btn-glass primary small" : "btn-glass small accent";
+  $("#ass-sync-btn").classList.toggle("primary", !needLogin);
+  const syncBtnText = syncingAssignments ? tr("sync.syncingBtn") : tr("common.syncOle");
+  $("#ass-sync-btn").textContent = syncBtnText;
+  $("#ass-empty-sync").textContent = syncBtnText;
+  $("#news-empty-sync").textContent = syncBtnText;
+  $("#att-empty-sync").textContent = syncBtnText;
   $("#ass-sync-btn").disabled = syncingAssignments;
   $("#ass-empty-sync").disabled = syncingAssignments;
 
@@ -660,9 +694,16 @@ function renderAssignments() {
   $("#kpi-done").textContent = summary.doneCount;
 
   const soonest = items.find(i => !i.hidden && !i.done && i.dueAt !== null);
+  const spotlightBtn = $("#urgent-spotlight");
+  const isOverdueSpotlight = soonest?.urgency === "overdue";
+  spotlightBtn.classList.toggle("is-overdue", isOverdueSpotlight);
+  spotlightBtn.dataset.targetFilter = soonest && (soonest.urgency === "overdue" || soonest.urgency === "urgent") ? "urgent" : "pending";
+  $("#spotlight-eyebrow").textContent = isOverdueSpotlight ? tr("pulse.spotlightOverdueEyebrow") : tr("pulse.spotlightEyebrow");
   $("#spotlight-text").textContent = soonest
     ? `${soonest.courseDisplay || tr("common.custom")} · ${soonest.title} (${soonest.countdownText})`
     : tr("pulse.spotlightEmpty");
+
+  $("#ass-toolbar").hidden = items.length === 0;
 
   const filtersWrap = $("#ass-status-filters");
   filtersWrap.replaceChildren();
@@ -809,6 +850,14 @@ function renderCourseNews() {
   $("#news-mark-all-read-btn").hidden = activeWorkspaceTab !== "news" || summary.unreadCount === 0;
   $("#news-empty-sync").disabled = syncingAssignments;
 
+  const unreadExams = items.filter(i => !i.read && i.isExam);
+  const examSpot = $("#exam-news-spotlight");
+  examSpot.hidden = unreadExams.length === 0;
+  if (unreadExams.length > 0) {
+    $("#exam-spotlight-text").textContent = tr("pulse.examNewsSummary", { n: unreadExams.length, title: unreadExams[0].title });
+  }
+  $("#news-toolbar").hidden = items.length === 0;
+
   const filtersWrap = $("#news-type-filters");
   filtersWrap.replaceChildren();
   const tabs = [
@@ -954,7 +1003,7 @@ function buildAttendanceRecordListEl(records) {
     );
     if (rec.source === "iattend") left.append(node("span", "iAttend", "ass-tag info"));
     const rightText = [rec.time, rec.submittedAt ? tr("att.recordAt", { time: rec.submittedAt }) : ""].filter(Boolean).join(" · ");
-    row.append(left, node("span", rightText || "present", "att-record-time"));
+    row.append(left, node("span", rightText || tr("att.presentFallback"), "att-record-time"));
     recList.append(row);
   }
   return recList;
@@ -1342,9 +1391,16 @@ function renderAttendanceProgress() {
 
   $("#att-archive-count").textContent = String(archiveSummary.archivedCount);
   const badge = $("#att-tab-badge");
-  const badgeVal = summary.missedCount > 0 ? summary.missedCount : summary.totalAttended;
-  badge.textContent = badgeVal > 99 ? "99+" : String(badgeVal);
-  badge.hidden = badgeVal === 0;
+  const alertVal = summary.missedCount > 0 ? summary.missedCount : summary.atRiskTargetCount;
+  badge.textContent = alertVal > 99 ? "99+" : String(alertVal);
+  badge.classList.toggle("is-warn", alertVal > 0);
+  badge.title = summary.missedCount > 0
+    ? tr("att.badgeMissedTitle", { n: summary.missedCount })
+    : summary.atRiskTargetCount > 0
+      ? tr("att.badgeRiskTitle", { n: summary.atRiskTargetCount })
+      : "";
+  badge.hidden = alertVal === 0;
+  $("#att-toolbar").hidden = items.length === 0;
 
   $("#att-kpi-attended").textContent = String(summary.activeCourseCount > 0 ? summary.matchedAttended : summary.totalAttended);
   $("#att-kpi-elapsed").textContent = summary.activeCourseCount > 0 ? String(summary.totalElapsed) : "—";
@@ -1472,7 +1528,9 @@ function renderAttendanceProgress() {
 
     if (item.missedSessions.length > 0) {
       const preview = item.missedSessions.slice(0, 4).map(s => `${s.date} ${s.category === "lecture" ? "Lecture" : "Tutorial/Lab"}`).join(currentLang === "en" ? ", " : "、");
-      const more = item.missedSessions.length > 4 ? tr("att.missedMore", { n: item.missedSessions.length }) : "";
+      const more = item.missedSessions.length > 4
+        ? tr("att.missedMore", { n: item.missedSessions.length - 4, total: item.missedSessions.length })
+        : "";
       card.append(node("div", tr("att.missedSummary", { n: item.missedSessions.length, preview, more }), "att-missed-box"));
     }
 
@@ -1621,6 +1679,7 @@ async function triggerOleCheck() {
   } finally {
     checkingOle = false;
     renderOleSession();
+    renderAssignments();
   }
 }
 async function triggerAssignmentSync() {
@@ -1670,6 +1729,50 @@ $("#open-settings-btn").addEventListener("click", () => openDrawer("settings"));
 $("#drawer-backdrop").addEventListener("click", closeDrawers);
 document.querySelectorAll(".close-drawer").forEach(btn => btn.addEventListener("click", closeDrawers));
 document.querySelectorAll(".close-dialog").forEach(btn => btn.addEventListener("click", () => btn.closest("dialog").close()));
+document.querySelectorAll("dialog.glass-dialog").forEach(dialog => {
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    if (event.clientX === 0 && event.clientY === 0) return;
+    const rect = dialog.getBoundingClientRect();
+    const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+    if (!inside) dialog.close();
+  });
+});
+function jumpToAssignmentsFilter(filterKey) {
+  assStatusFilter = filterKey;
+  setWorkspaceTab("assignments");
+  renderAssignments();
+  const panel = $("#assignments-panel");
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  panel.classList.add("highlight-flash");
+  setTimeout(() => panel.classList.remove("highlight-flash"), 1400);
+}
+$("#kpi-btn-pending").addEventListener("click", () => jumpToAssignmentsFilter("pending"));
+$("#kpi-btn-urgent").addEventListener("click", () => jumpToAssignmentsFilter("urgent"));
+$("#kpi-btn-overdue").addEventListener("click", () => jumpToAssignmentsFilter("urgent"));
+$("#kpi-btn-done").addEventListener("click", () => jumpToAssignmentsFilter("done"));
+$("#urgent-spotlight").addEventListener("click", () => {
+  jumpToAssignmentsFilter($("#urgent-spotlight").dataset.targetFilter || "pending");
+});
+$("#exam-news-spotlight").addEventListener("click", () => {
+  newsTypeFilter = "exam";
+  newsCourseFilter = "all";
+  newsSearchQuery = "";
+  $("#news-search").value = "";
+  setWorkspaceTab("news");
+  const panel = $("#assignments-panel");
+  panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  panel.classList.add("highlight-flash");
+  setTimeout(() => panel.classList.remove("highlight-flash"), 1400);
+});
+function openPsImportDialog() {
+  renderPsPreview([], "");
+  $("#ps-import-mode").value = "merge";
+  $("#ps-import-dialog").showModal();
+  void runPsScheduleFetch().catch(error => setPsImportStatus("error", error.message || String(error)));
+}
+$("#hero-import-schedule").addEventListener("click", openPsImportDialog);
+$("#hero-add-course").addEventListener("click", () => openCourseDialog());
 document.addEventListener("keydown", event => {
   if (event.key === "Escape" && activeDrawer && !document.querySelector("dialog[open]")) {
     closeDrawers();
@@ -1849,12 +1952,7 @@ async function runPsScheduleFetch() {
     $("#ps-fetch-btn").disabled = false;
   }
 }
-$("#import-ps-schedule-btn").addEventListener("click", () => {
-  renderPsPreview([], "");
-  $("#ps-import-mode").value = "merge";
-  $("#ps-import-dialog").showModal();
-  void runPsScheduleFetch().catch(error => setPsImportStatus("error", error.message || String(error)));
-});
+$("#import-ps-schedule-btn").addEventListener("click", openPsImportDialog);
 $("#ps-fetch-btn").addEventListener("click", guarded(runPsScheduleFetch));
 $("#ps-open-page-link").addEventListener("click", () => { psAwaitingReturnFetch = true; });
 $("#ps-import-dialog").addEventListener("close", () => { psAwaitingReturnFetch = false; });
@@ -2211,6 +2309,10 @@ window.addEventListener("focus", () => {
       if (psAwaitingReturnFetch && $("#ps-import-dialog").open && !psFetching) {
         psAwaitingReturnFetch = false;
         return runPsScheduleFetch().catch(error => setPsImportStatus("error", error.message || String(error)));
+      }
+      if (data.oleSession?.status === "login_required" && !checkingOle && Date.now() - lastFocusOleCheckAt >= 5000) {
+        lastFocusOleCheckAt = Date.now();
+        void triggerOleCheck().catch(() => {});
       }
     })
     .catch(e => toast(e.message, true));

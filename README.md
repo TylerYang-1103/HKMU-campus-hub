@@ -19,7 +19,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest"><strong>⬇️ 立即下载 v1.0.1（Edge 扩展包）</strong></a>
+    <a href="https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest"><strong>⬇️ 立即下载 v1.1.0（Edge 扩展包）</strong></a>
     &nbsp;·&nbsp;
     <a href="#install">🚀 30 秒安装教程</a>
     &nbsp;·&nbsp;
@@ -41,7 +41,7 @@
 > 💻 **适用环境**：支持 **Windows / macOS 桌面版 Microsoft Edge**（不支持手机浏览器或 Safari）。  
 > 🛒 *Microsoft Edge 外接程序商店版本审核筹备中，上架后将支持一键获取与自动更新。*
 
-1. 前往 [**Releases 最新版本**](https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest)，下载 Assets 中的 **`campus-hub-v1.0.1.zip`（约 253 KB）**。  
+1. 前往 [**Releases 最新版本**](https://github.com/TylerYang-1103/HKMU-campus-hub/releases/latest)，下载 Assets 中的 **`campus-hub-v1.1.0.zip`（约 256 KB）**。  
    ⚠️ **请勿点击下方的 `Source code (zip)` 或仓库顶部绿色 `Code → Download ZIP`！**
 2. 右键下载好的压缩包 → **「全部解压缩」** 到一个**长期保留的文件夹**（后续请勿删除或移动该文件夹）。
 3. 打开解压后的文件夹，确认能**直接看到 `manifest.json`**（避免多嵌套一层文件夹导致选错目录）。

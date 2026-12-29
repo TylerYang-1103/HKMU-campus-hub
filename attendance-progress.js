@@ -576,6 +576,7 @@ export function buildAttendanceProgressView({
   const folderNameById = new Map(archive.folders.map(f => [f.id, f.name]));
   const scheduleByKey = new Map();
   for (const item of Array.isArray(scheduleCourses) ? scheduleCourses : []) {
+    if (item?.enabled === false) continue;
     const key = normalizeCourseColorKey(extractCourseCodeKey(item?.name));
     if (!key) continue;
     if (!scheduleByKey.has(key)) scheduleByKey.set(key, []);
@@ -627,7 +628,7 @@ export function buildAttendanceProgressView({
   for (const [codeKey, matchedEntries] of scheduleByKey.entries()) {
     if (matchedScheduleKeys.has(codeKey)) continue;
     const sampleName = String(matchedEntries[0]?.name || "").trim();
-    const displayMatch = sampleName.match(/^([A-Z]{2,6}\s*\d{3,5}[A-Z0-9]*)/i);
+    const displayMatch = sampleName.match(/^([A-Z]{2,6}\s*[A-Z]?\d{3,5}[A-Z0-9]*)/i);
     const courseDisplay = displayMatch ? displayMatch[1].toUpperCase().replace(/\s+/g, " ") : sampleName;
     const courseCode = courseDisplay.replace(/\s+/g, "");
     const key = `schedule_${codeKey}`;
